@@ -562,13 +562,16 @@
           updateSyncStatus();
           window.store[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
           renderAllViews();
+          if (colName === 'prestations' && !snapshot.metadata.hasPendingWrites) window.corrigerJours?.();
         }, (error) => console.error(`Erreur d'écoute sur ${colName}:`, error));
         unsubscribers.push(unsub);
       });
       // Profil employeur : document unique users/{uid}/settings/profil
       unsubscribers.push(onSnapshot(doc(db, 'users', uid, 'settings', 'profil'), (snap) => {
         window.profil = snap.exists() ? { ...DEFAULT_PROFIL, ...snap.data() } : { ...DEFAULT_PROFIL };
+        window.profilCharge = true;
         renderAllViews();
+        window.corrigerJours?.();
       }, (error) => console.error("Erreur d'écoute sur le profil:", error)));
     }
 
@@ -1160,13 +1163,35 @@
         <button onclick="ajusterJour('${key}')" class="font-bold underline hover:no-underline">Finir à ${sp.nouvelleFin}</button>
       </div>`;
     }
-    window.ajusterJour = async function(key) {
+    window.ajusterJour = async function(key, silencieux = false) {
       const sp = surplusJour(key);
-      if (!sp) return;
+      if (!sp) return null;
       if (sp.retire >= workedMinutes(sp.dernier)) await window.dbDeleteItem('prestations', sp.dernier.id);
       else await window.dbSaveItem('prestations', { ...sp.dernier, fin: sp.nouvelleFin });
-      toast(`Journée raccourcie : fin à ${sp.nouvelleFin}`);
+      if (!silencieux) toast(`Journée raccourcie : fin à ${sp.nouvelleFin}`);
+      return sp;
     };
+
+    // Correction automatique : les heures de congé / compensatoires remplacent des heures de travail.
+    // Tout jour où travail + absences dépasse la journée prévue est raccourci tout seul.
+    let correctionEnCours = false;
+    window.profilCharge = false;
+    async function corrigerJours() {
+      if (correctionEnCours || !window.profilCharge) return;
+      correctionEnCours = true;
+      try {
+        const dates = [...new Set(window.store.prestations.filter(x => A_HEURES.includes(x.type)).map(x => x.date))];
+        const faits = [];
+        for (const d of dates) {
+          const sp = await window.ajusterJour(d, true);
+          if (sp) faits.push(`${fromKey(d).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })} : fin à ${sp.nouvelleFin}`);
+        }
+        if (faits.length) toast(`Journée raccourcie automatiquement (${faits.join(' · ')})`);
+      } finally {
+        setTimeout(() => { correctionEnCours = false; }, 300);
+      }
+    }
+    window.corrigerJours = corrigerJours;
 
     // Ajoute (ou retire) des minutes à une heure « HH:MM »
     function decaleHeure(hhmm, minutes) {
@@ -1231,39 +1256,9 @@
       if (type === 'travail' && (!item.debut || !item.fin)) return alert("Indiquez l'heure de début et de fin.");
       if (type === 'travail' && workedMinutes(item) === 0) return alert('La durée travaillée est nulle : vérifiez les heures et la pause.');
 
-      // Congé ou heures compensatoires sur un jour où le travail est déjà encodé :
-      // si le total dépasse les heures prévues, on propose de raccourcir la journée de travail.
-      if (A_HEURES.includes(type)) {
-        const prevu = plannedFor(fromKey(item.date));
-        const autres = window.store.prestations.filter(x => x.date === item.date && x.id !== item.id);
-        const travail = autres.filter(x => x.type === 'travail').sort((a, b) => (a.fin || '').localeCompare(b.fin || ''));
-        const travaille = travail.reduce((s, x) => s + workedMinutes(x), 0);
-        const absences = autres.filter(x => A_HEURES.includes(x.type)).reduce((s, x) => s + congeMin(x), 0) + congeMin(item);
-        const enTrop = travaille + absences - prevu;
-        const dernier = travail[travail.length - 1];
-        if (prevu && dernier && enTrop > 0) {
-          const retire = Math.min(enTrop, workedMinutes(dernier));
-          const nouvelleFin = decaleHeure(dernier.fin, -retire);
-          const quoi = type === 'recup' ? `${fmt(congeMin(item))} d'heures compensatoires` : `${fmt(congeMin(item))} de congé`;
-          if (confirm(`Tu as déjà ${fmt(travaille)} de travail encodées ce jour-là (journée prévue : ${fmt(prevu)}).\n\n`
-            + `Avec ${quoi}, ça ferait ${fmt(travaille + absences)}.\n\n`
-            + `OK : raccourcir ta journée de travail de ${fmt(retire)} (fin à ${nouvelleFin} au lieu de ${dernier.fin}).\n`
-            + `Annuler : garder ta journée de travail telle quelle (les heures en plus comptent comme heures supp.).`)) {
-            if (retire >= workedMinutes(dernier)) await window.dbDeleteItem('prestations', dernier.id);
-            else await window.dbSaveItem('prestations', { ...dernier, fin: nouvelleFin });
-          }
-        }
-      }
       await window.dbSaveItem('prestations', item);
-      // Travail encodé un jour où il y a déjà un congé / des heures compensatoires : proposer de raccourcir
-      if (type === 'travail') {
-        await new Promise(r => setTimeout(r, 50));
-        const sp = surplusJour(item.date);
-        if (sp && confirm(`Ce jour-là, tu as aussi ${fmt(sp.absences)} de congé ou d'heures compensatoires.\n\n`
-          + `Total : ${fmt(sp.travaille + sp.absences)} pour une journée prévue de ${fmt(sp.prevu)}.\n\n`
-          + `OK : finir ta journée de travail à ${sp.nouvelleFin} au lieu de ${sp.dernier.fin}.\n`
-          + `Annuler : garder ${sp.dernier.fin} (les heures en plus comptent comme heures supp.).`)) await window.ajusterJour(item.date);
-      }
+      await new Promise(r => setTimeout(r, 50));
+      await corrigerJours();
       // Afficher la semaine du pointage enregistré
       window.currentWeek = mondayOf(fromKey(item.date));
       resetPointageForm(item.date);
