@@ -4,7 +4,7 @@ Site personnel d'encodage des heures de prestation, aux couleurs de la commune d
 
 - Pointages : travail (début, fin, pause), congé, maladie, jour férié, récupération
 - Totaux par semaine et par mois, heures supplémentaires, solde de l'année
-- Suivi des congés (jours restants par année)
+- Congés comptés en heures (journée complète ou partielle), avec le solde restant en heures et son équivalent en jours
 - Jours fériés belges automatiques à partir de 2027, avec jours de remplacement
 - Relevé mensuel à imprimer ou enregistrer en PDF, et export Excel du mois
 - Sauvegarde / restauration JSON (accepte aussi une sauvegarde de l'ancien site SVH : seules les heures et le profil sont repris)

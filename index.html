@@ -262,8 +262,13 @@
                 <input type="number" id="pt-pause" min="0" step="5" value="0" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
               </div>
             </div>
+            <div id="pt-conge-fields" class="hidden">
+              <label class="text-xs font-bold text-slate-600 uppercase">Heures de congé</label>
+              <input type="text" id="pt-conge-duree" placeholder="Journée complète" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+              <p class="text-xs text-slate-400 mt-1">Laisse vide pour une journée complète (heures prévues ce jour). Pour un congé partiel, indique les heures, par ex. 3h48.</p>
+            </div>
             <p id="pt-absence-info" class="hidden text-xs text-slate-500 bg-slate-50 border rounded-lg p-2.5">
-              Une absence est comptée pour les heures prévues ce jour-là dans votre profil, sauf la récupération, qui utilise votre solde d'heures supplémentaires.
+              Une maladie ou un férié compte pour les heures prévues ce jour-là dans ton profil. Un congé compte pour ses heures, décomptées de ton solde de congés. La récupération utilise ton solde d'heures supplémentaires.
             </p>
             <div>
               <label class="text-xs font-bold text-slate-600 uppercase">Note (facultatif)</label>
@@ -320,9 +325,10 @@
           <input type="text" id="pf-fonction" placeholder="Ex : technicien" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
         <div class="col-span-2">
-          <label class="text-xs font-bold text-slate-600 uppercase">Jours de congé par an</label>
-          <input type="number" id="pf-conges" min="0" step="0.5" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
-          <p class="text-xs text-slate-400 mt-1">Chaque jour encodé en « Congé » est décompté de ce solde, année par année.</p>
+          <label class="text-xs font-bold text-slate-600 uppercase">Heures de congé par an</label>
+          <input type="text" id="pf-conges" oninput="updateProfilTotal()" placeholder="Ex : 152h00" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          <p class="text-xs text-slate-400 mt-1">Les heures de chaque congé encodé sont décomptées de ce solde, année par année.
+            <span id="pf-conges-jours" class="font-semibold text-slate-500"></span></p>
         </div>
       </div>
 
@@ -626,7 +632,10 @@
       const ferie = ferieDu(date);
       // Un férié (ou jour de remplacement) sur un jour de travail sans pointage compte automatiquement comme férié
       const autoFerie = !!(ferie && !ferie.aRemplacer && !entries.length && plannedFor(date));
-      const credited = (autoFerie || entries.some(p => CREDITED_TYPES.includes(p.type))) ? plannedFor(date) : 0;
+      // Maladie / férié : journée complète. Congé : ses heures (journée complète si non précisées)
+      const journeeComplete = autoFerie || entries.some(p => p.type === 'maladie' || p.type === 'ferie');
+      const credited = journeeComplete ? plannedFor(date)
+        : entries.filter(p => p.type === 'conge').reduce((s, p) => s + congeMin(p), 0);
       return { key, entries, worked, credited, planned: plannedFor(date), ferie, autoFerie };
     }
 
@@ -662,7 +671,7 @@
           const type = TYPES[e.type] || TYPES.travail;
           const detail = e.type === 'travail'
             ? `${e.debut}–${e.fin}${Number(e.pause) ? ` · pause ${e.pause} min` : ''}`
-            : type.label;
+            : e.type === 'conge' ? `Congé · ${fmt(congeMin(e))}` : type.label;
           return `<div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs px-2 py-0.5 rounded-full ${type.cls}">${detail}</span>
               ${e.note ? `<span class="text-xs text-slate-400">${escapeHtml(e.note)}</span>` : ''}
@@ -730,14 +739,13 @@
       // Solde de congés pour l'année de la semaine affichée (1 jour par date encodée en « Congé »)
       const year = monday.getFullYear();
       const pris = congesPris(year);
-      const droit = Number(p.congesAnnuels) || 0;
+      const droit = droitConges();
       const reste = droit - pris;
-      const fmtJ = (n) => String(n).replace('.', ',') + ' j';
       document.getElementById('conges-label').textContent = `Congés restants ${year}`;
       const cEl = document.getElementById('conges-rest');
-      cEl.textContent = fmtJ(reste);
+      cEl.innerHTML = `${fmt(reste)} <span class="text-sm sm:text-base font-bold opacity-70 whitespace-nowrap">(${fmtJours(reste)})</span>`;
       cEl.className = `text-xl sm:text-2xl font-black mt-1 ${reste < 0 ? 'text-rose-600' : 'text-sky-600'}`;
-      document.getElementById('conges-detail').textContent = `${fmtJ(pris)} pris sur ${fmtJ(droit)}`;
+      document.getElementById('conges-detail').textContent = `${fmt(pris)} pris sur ${fmt(droit)}`;
     }
 
     // Heures dues et prestées entre deux dates. On ne compte ni les jours futurs,
@@ -820,7 +828,8 @@
                 <td>${Number(e.pause) ? `pause ${e.pause} min` : '<span class="muted">sans pause</span>'}</td><td class="r">${total}</td></tr>`;
             }
             const ty = TYPES[e.type] || TYPES.travail;
-            return `<tr><td class="day">${idx ? '' : label}</td><td colspan="2"><span class="badge" style="${BADGE[e.type] || ''}">${ty.label}</span></td><td class="r">${total}</td></tr>`;
+            const lib = e.type === 'conge' ? `${ty.label} · ${fmt(congeMin(e))}` : ty.label;
+            return `<tr><td class="day">${idx ? '' : label}</td><td colspan="2"><span class="badge" style="${BADGE[e.type] || ''}">${lib}</span></td><td class="r">${total}</td></tr>`;
           }).join('');
         }).join('');
         if (!rows) return '';  // semaine sans aucun jour ouvrable dans le mois (ex. un dimanche seul)
@@ -852,7 +861,7 @@
         ${mb.partial ? `<div class="ph-note">Mois en cours : calculé jusqu'au ${today.toLocaleDateString('fr-BE')}.</div>` : ''}
         ${weekHtml}
         <div class="ph-foot">
-          <span>Solde au ${soldeAu.toLocaleDateString('fr-BE')} : ${signed(yb.done - yb.due)} · Congés ${y} : ${congesPris(y)} j pris sur ${String(Number(p.congesAnnuels) || 0).replace('.', ',')} j</span>
+          <span>Solde au ${soldeAu.toLocaleDateString('fr-BE')} : ${signed(yb.done - yb.due)} · Congés ${y} : ${fmt(congesPris(y))} pris sur ${fmt(droitConges())} · reste ${fmt(droitConges() - congesPris(y))} (${fmtJours(droitConges() - congesPris(y))})</span>
           <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
         </div>`);
     }
@@ -876,11 +885,33 @@
     window.printDoc = printDoc;
     window.printHeures = function() { buildPrintHeures(); printDoc('print-heures'); };
 
+    // --- Congés en heures ---
+    // Heures d'un congé : celles encodées, sinon les heures prévues ce jour-là
+    function congeMin(e) {
+      return (e.duree !== undefined && e.duree !== null && e.duree !== '') ? Number(e.duree) || 0 : plannedFor(fromKey(e.date));
+    }
+    // Journée moyenne de travail (sert à convertir des heures en jours)
+    function jourMoyen(jours = window.profil.joursMinutes) {
+      const j = jours.filter(m => m > 0);
+      return j.length ? j.reduce((a, b) => a + b, 0) / j.length : 0;
+    }
+    // Droit annuel en minutes (ancien profil en jours : converti avec la journée moyenne)
+    function droitConges() {
+      const p = window.profil;
+      if (p.congesMinutes !== undefined && p.congesMinutes !== null) return Number(p.congesMinutes) || 0;
+      return Math.round((Number(p.congesAnnuels) || 0) * jourMoyen());
+    }
+    // Heures de congé prises dans l'année (en minutes)
     function congesPris(year) {
-      const dates = new Set(window.store.prestations
+      return window.store.prestations
         .filter(x => x.type === 'conge' && x.date && x.date.startsWith(year + '-'))
-        .map(x => x.date));
-      return dates.size;
+        .reduce((s, x) => s + congeMin(x), 0);
+    }
+    // Minutes → nombre de jours, ex. « 19,5 j »
+    function fmtJours(min, jours) {
+      const j = jourMoyen(jours);
+      if (!j) return '— j';
+      return String(Math.round(min / j * 10) / 10).replace('.', ',') + ' j';
     }
 
     function escapeHtml(s) {
@@ -892,6 +923,7 @@
       const isWork = document.getElementById('pt-type').value === 'travail';
       document.getElementById('pt-hours-fields').classList.toggle('hidden', !isWork);
       document.getElementById('pt-absence-info').classList.toggle('hidden', isWork);
+      document.getElementById('pt-conge-fields').classList.toggle('hidden', document.getElementById('pt-type').value !== 'conge');
       updatePreview();
     };
 
@@ -900,7 +932,11 @@
       const el = document.getElementById('pt-preview');
       if (type !== 'travail') {
         const d = document.getElementById('pt-date').value;
-        el.textContent = CREDITED_TYPES.includes(type) && d ? `${fmt(plannedFor(fromKey(d)))} (heures prévues ce jour)` : '0h00';
+        const prevu = d ? plannedFor(fromKey(d)) : 0;
+        document.getElementById('pt-conge-duree').placeholder = d ? `Journée complète : ${fmt(prevu)}` : 'Journée complète';
+        const saisie = document.getElementById('pt-conge-duree').value.trim();
+        if (type === 'conge' && saisie) el.textContent = `${fmt(parseDuration(saisie))} de congé`;
+        else el.textContent = CREDITED_TYPES.includes(type) && d ? `${fmt(prevu)} (heures prévues ce jour)` : '0h00';
         return;
       }
       const m = workedMinutes({
@@ -910,7 +946,7 @@
       });
       el.textContent = m ? fmt(m) : '—';
     }
-    ['pt-start', 'pt-end', 'pt-pause', 'pt-date'].forEach(id =>
+    ['pt-start', 'pt-end', 'pt-pause', 'pt-date', 'pt-conge-duree'].forEach(id =>
       document.getElementById(id).addEventListener('input', updatePreview));
 
     window.resetPointageForm = function(dateKey) {
@@ -921,6 +957,7 @@
       document.getElementById('pt-end').value = window.profil.finDefaut || '';
       document.getElementById('pt-pause').value = window.profil.pauseDefaut ?? 0;
       document.getElementById('pt-note').value = '';
+      document.getElementById('pt-conge-duree').value = '';
       document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-bleu-600"></i>Encoder un pointage';
       toggleTypeFields();
     };
@@ -940,6 +977,7 @@
       document.getElementById('pt-end').value = p.fin || '';
       document.getElementById('pt-pause').value = p.pause || 0;
       document.getElementById('pt-note').value = p.note || '';
+      document.getElementById('pt-conge-duree').value = p.type === 'conge' && p.duree !== undefined && p.duree !== null && p.duree !== '' ? fmt(p.duree) : '';
       document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-bleu-600"></i>Modifier le pointage';
       toggleTypeFields();
       document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -957,6 +995,12 @@
         pause: type === 'travail' ? (Number(document.getElementById('pt-pause').value) || 0) : 0,
         note: document.getElementById('pt-note').value.trim()
       };
+      // Congé : heures encodées (vide = journée complète, calculée selon le profil)
+      const congeSaisie = document.getElementById('pt-conge-duree').value.trim();
+      if (type === 'conge' && congeSaisie) {
+        item.duree = parseDuration(congeSaisie);
+        if (!item.duree) return alert("Heures de congé invalides : indique par ex. 3h48 ou 7,6.");
+      } else item.duree = null;
       if (type === 'travail' && (!item.debut || !item.fin)) return alert("Indiquez l'heure de début et de fin.");
       if (type === 'travail' && workedMinutes(item) === 0) return alert('La durée travaillée est nulle : vérifiez les heures et la pause.');
       await window.dbSaveItem('prestations', item);
@@ -977,7 +1021,7 @@
       document.getElementById('pf-fonction').value = p.fonction || '';
       document.getElementById('pf-nom').value = p.nom || '';
       renderRemplacements();
-      document.getElementById('pf-conges').value = p.congesAnnuels ?? 20;
+      document.getElementById('pf-conges').value = fmt(droitConges());
       document.getElementById('pf-start').value = p.debutDefaut || '';
       document.getElementById('pf-end').value = p.finDefaut || '';
       document.getElementById('pf-pause').value = p.pauseDefaut ?? 0;
@@ -1012,6 +1056,10 @@
     window.updateProfilTotal = function() {
       const total = [...document.querySelectorAll('.pf-day')].reduce((s, el) => s + parseDuration(el.value), 0);
       document.getElementById('pf-total').textContent = fmt(total);
+      const jours = [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value));
+      const droit = parseDuration(document.getElementById('pf-conges').value);
+      document.getElementById('pf-conges-jours').textContent = jourMoyen(jours)
+        ? `Soit ${fmtJours(droit, jours)} de ${fmt(jourMoyen(jours))}.` : '';
     };
 
     window.saveProfil = async function(e) {
@@ -1021,7 +1069,7 @@
         employeur: document.getElementById('pf-employeur').value.trim(),
         fonction: document.getElementById('pf-fonction').value.trim(),
         nom: document.getElementById('pf-nom').value.trim(),
-        congesAnnuels: Number(document.getElementById('pf-conges').value) || 0,
+        congesMinutes: parseDuration(document.getElementById('pf-conges').value),
         remplacements: Object.assign({}, ...Object.entries(window.profil.remplacements || {}).map(([k, v]) => ({ [k]: v })),
           ...[...document.querySelectorAll('#pf-remplacements input[data-ferie]')].map(i => ({ [i.dataset.ferie]: i.value }))),
         joursMinutes: [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value)),
@@ -1080,7 +1128,7 @@
         [[p.nom, p.fonction, p.employeur].filter(Boolean).join(' · ')],
         [],
         ['Heures dues', T(mb.due), '', 'Heures prestées', T(mb.done), '', mb.done >= mb.due ? 'Heures supp. (h)' : 'Heures en retard (h)', D(mb.done - mb.due)],
-        [`Solde au ${soldeAu.toLocaleDateString('fr-BE')} (h)`, D(yb.done - yb.due), '', `Congés ${y}`, `${congesPris(y)} j pris sur ${Number(p.congesAnnuels) || 0} j`],
+        [`Solde au ${soldeAu.toLocaleDateString('fr-BE')} (h)`, D(yb.done - yb.due), '', `Congés ${y}`, `${fmt(congesPris(y))} pris sur ${fmt(droitConges())} · reste ${fmt(droitConges() - congesPris(y))} (${fmtJours(droitConges() - congesPris(y))})`],
         [],
         ['Date', 'Jour', 'Semaine', 'Type', 'Début', 'Fin', 'Pause (min)', 'Note', 'Prévu', 'Presté', 'Écart (h)']
       ];
@@ -1097,7 +1145,7 @@
           continue;
         }
         t.entries.forEach((e, i) => {
-          const ty = (TYPES[e.type] || TYPES.travail).label;
+          const ty = e.type === 'conge' ? `Congé (${fmt(congeMin(e))})` : (TYPES[e.type] || TYPES.travail).label;
           const last = i === t.entries.length - 1;
           rows.push([...base, ty, e.debut || '', e.fin || '', e.type === 'travail' ? (Number(e.pause) || 0) : '', e.note || '',
             ...(last ? totalCols : ['', '', ''])]);
