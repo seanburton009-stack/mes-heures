@@ -316,15 +316,26 @@
     </main>
   </div>
 
+  <!-- MESSAGE DE CONFIRMATION -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-black text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl">
+    <i class="fa-solid fa-circle-check text-jaune mr-2"></i><span id="toast-text"></span>
+  </div>
+
   <!-- RELEVÉ D'HEURES IMPRIMABLE (rempli au moment d'imprimer) -->
   <div id="print-heures" class="print-doc"></div>
 
   <!-- MODALE PROFIL EMPLOYEUR -->
   <div id="modal-profil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
-    <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center">
+    <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full px-6 pb-0 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <!-- Entête fixe : titre + Enregistrer toujours visibles -->
+      <div class="sticky top-0 z-10 bg-white -mx-6 px-6 pt-5 pb-3 border-b border-slate-100 flex justify-between items-center gap-3">
         <h3 class="text-lg font-bold text-black"><i class="fa-solid fa-user-gear mr-2 text-bleu-600"></i>Mon profil employeur</h3>
-        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="submit" class="bg-jaune hover:bg-jaune-400 text-black font-bold px-3.5 py-2 rounded-lg text-sm shadow-sm">
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Enregistrer
+          </button>
+          <button type="button" onclick="closeModals()" title="Fermer sans enregistrer" class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div class="col-span-2">
@@ -373,7 +384,12 @@
         <div id="pf-remplacements" class="space-y-1.5"></div>
       </div>
 
-      <button type="submit" class="w-full bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
+      <!-- Pied fixe -->
+      <div class="sticky bottom-0 bg-white -mx-6 px-6 pt-3 pb-5 border-t border-slate-100">
+        <button type="submit" class="w-full bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm shadow">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>Enregistrer le profil
+        </button>
+      </div>
     </form>
   </div>
 
@@ -537,6 +553,16 @@
     };
     document.addEventListener('click', (e) => { if (!document.getElementById('menu-wrap').contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
+    // --- MESSAGE DE CONFIRMATION ---
+    let toastTimer;
+    window.toast = function(msg) {
+      document.getElementById('toast-text').textContent = msg;
+      const el = document.getElementById('toast');
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+    };
 
     // --- MODALES ---
     window.openModal = (id) => document.getElementById(id).classList.add('active');
@@ -1198,6 +1224,7 @@
       });
       window.profil = { ...DEFAULT_PROFIL, ...data };
       closeModals();
+      toast('Profil enregistré');
       resetPointageForm(document.getElementById('pt-date').value);
     };
 
