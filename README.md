@@ -3,6 +3,7 @@
 Site personnel d'encodage des heures de prestation, aux couleurs de la commune de Saint-Gilles (repris de l'onglet « Mes heures » du site SVH).
 
 - Pointages : travail (début, fin, pause), congé, maladie, jour férié, récupération
+- Horaire par jour dans le profil (début, fin, pause) : heures dues calculées et pointage prérempli selon le jour
 - Totaux par semaine et par mois, heures supplémentaires, solde de l'année
 - Congés comptés en heures (journée complète ou partielle), avec le solde restant en heures et son équivalent en jours
 - Jours fériés belges automatiques à partir de 2027, avec jours de remplacement

@@ -333,27 +333,18 @@
       </div>
 
       <div>
-        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Heures prévues par jour</p>
-        <div class="grid grid-cols-7 gap-1.5" id="pf-days"></div>
+        <p class="text-xs font-bold text-slate-600 uppercase">Mon horaire par jour</p>
+        <p class="text-xs text-slate-400 mb-2">Laisse début et fin vides pour un jour non travaillé. Les heures dues se calculent toutes seules, mais tu peux les corriger.</p>
+        <div class="grid grid-cols-[2.6rem_1fr_1fr_3.4rem_3.6rem] gap-x-1.5 gap-y-1.5 items-center text-xs">
+          <span></span>
+          <span class="font-semibold text-slate-500">Début</span>
+          <span class="font-semibold text-slate-500">Fin</span>
+          <span class="font-semibold text-slate-500">Pause</span>
+          <span class="font-semibold text-slate-500 text-right">Dû</span>
+        </div>
+        <div id="pf-days" class="grid grid-cols-[2.6rem_1fr_1fr_3.4rem_3.6rem] gap-x-1.5 gap-y-1.5 items-center mt-1"></div>
         <p class="text-sm text-slate-600 mt-2">Total hebdomadaire : <span id="pf-total" class="font-bold text-slate-900">0h00</span></p>
       </div>
-
-      <div>
-        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Valeurs par défaut du pointage</p>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="text-xs text-slate-500">Début</label>
-            <input type="time" id="pf-start" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
-          </div>
-          <div>
-            <label class="text-xs text-slate-500">Fin</label>
-            <input type="time" id="pf-end" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
-          </div>
-          <div>
-            <label class="text-xs text-slate-500">Pause (min)</label>
-            <input type="number" id="pf-pause" min="0" step="5" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
-          </div>
-        </div>
       </div>
 
       <div>
@@ -550,6 +541,7 @@
       congesAnnuels: 20,
       joursMinutes: [456, 456, 456, 456, 456, 0, 0],
       debutDefaut: '08:00', finDefaut: '16:06', pauseDefaut: 30
+      // horaire : [{ debut, fin, pause }] × 7 (lundi → dimanche), ajouté par le profil
     };
     window.profil = { ...DEFAULT_PROFIL };
 
@@ -587,6 +579,12 @@
     }
 
     const plannedFor = (date) => window.profil.joursMinutes[(date.getDay() + 6) % 7] || 0;
+    // Horaire prévu d'un jour de la semaine (0 = lundi) : { debut, fin, pause }
+    function horaireJour(i) {
+      const p = window.profil;
+      if (Array.isArray(p.horaire) && p.horaire[i]) return p.horaire[i];
+      return p.joursMinutes[i] ? { debut: p.debutDefaut || '', fin: p.finDefaut || '', pause: p.pauseDefaut ?? 0 } : { debut: '', fin: '', pause: 0 };
+    }
 
     // Calcul d'une journée : heures travaillées + heures créditées (absences)
     // --- Jours fériés légaux belges (calculés automatiquement à partir de 2027) ---
@@ -953,14 +951,28 @@
       document.getElementById('pt-id').value = '';
       document.getElementById('pt-date').value = dateKey || toKey(new Date());
       document.getElementById('pt-type').value = 'travail';
-      document.getElementById('pt-start').value = window.profil.debutDefaut || '';
-      document.getElementById('pt-end').value = window.profil.finDefaut || '';
-      document.getElementById('pt-pause').value = window.profil.pauseDefaut ?? 0;
+      appliquerHoraire();
       document.getElementById('pt-note').value = '';
       document.getElementById('pt-conge-duree').value = '';
       document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-bleu-600"></i>Encoder un pointage';
       toggleTypeFields();
     };
+
+    // Préremplit début / fin / pause avec l'horaire du jour choisi
+    // (jour sans horaire : on garde les heures du premier jour travaillé)
+    function appliquerHoraire() {
+      const d = document.getElementById('pt-date').value;
+      let h = d ? horaireJour((fromKey(d).getDay() + 6) % 7) : null;
+      if (!h || !h.debut) h = [0, 1, 2, 3, 4, 5, 6].map(horaireJour).find(x => x.debut) || { debut: '', fin: '', pause: 0 };
+      document.getElementById('pt-start').value = h.debut || '';
+      document.getElementById('pt-end').value = h.fin || '';
+      document.getElementById('pt-pause').value = h.pause ?? 0;
+      updatePreview();
+    }
+    // Nouveau pointage : changer la date reprend l'horaire de ce jour
+    document.getElementById('pt-date').addEventListener('change', () => {
+      if (!document.getElementById('pt-id').value) appliquerHoraire();
+    });
 
     window.prefillDate = function(key) {
       resetPointageForm(key);
@@ -1022,15 +1034,17 @@
       document.getElementById('pf-nom').value = p.nom || '';
       renderRemplacements();
       document.getElementById('pf-conges').value = fmt(droitConges());
-      document.getElementById('pf-start').value = p.debutDefaut || '';
-      document.getElementById('pf-end').value = p.finDefaut || '';
-      document.getElementById('pf-pause').value = p.pauseDefaut ?? 0;
-      document.getElementById('pf-days').innerHTML = DAY_NAMES.map((n, i) => `
-        <div class="text-center">
-          <label class="text-[10px] font-bold text-slate-500 uppercase">${n.slice(0, 3)}</label>
-          <input type="text" data-day="${i}" value="${p.joursMinutes[i] ? fmt(p.joursMinutes[i]) : '0h00'}"
-            oninput="updateProfilTotal()" class="pf-day w-full px-1 py-1.5 border rounded-lg text-xs text-center mt-1">
-        </div>`).join('');
+      document.getElementById('pf-days').innerHTML = DAY_NAMES.map((n, i) => {
+        const h = horaireJour(i);
+        const cls = 'w-full min-w-0 px-1 py-1.5 border rounded-lg text-xs';
+        return `
+        <span class="text-xs font-bold text-slate-600">${n.slice(0, 3)}</span>
+        <input type="time" data-day="${i}" data-f="debut" value="${h.debut || ''}" oninput="calcJour(${i})" class="pf-h ${cls}">
+        <input type="time" data-day="${i}" data-f="fin" value="${h.fin || ''}" oninput="calcJour(${i})" class="pf-h ${cls}">
+        <input type="number" data-day="${i}" data-f="pause" value="${Number(h.pause) || 0}" min="0" step="5" oninput="calcJour(${i})" title="Pause en minutes" class="pf-h ${cls} text-center">
+        <input type="text" data-day="${i}" value="${p.joursMinutes[i] ? fmt(p.joursMinutes[i]) : '0h00'}"
+          oninput="updateProfilTotal()" class="pf-day ${cls} text-right font-semibold">`;
+      }).join('');
       updateProfilTotal();
       openModal('modal-profil');
     };
@@ -1053,6 +1067,16 @@
         </div>`).join('') : '<p class="text-sm text-slate-400">Aucun férié à remplacer.</p>';
     }
 
+    // Recalcule les heures dues d'un jour à partir de son horaire
+    const champHoraire = (i, f) => document.querySelector(`#pf-days [data-day="${i}"][data-f="${f}"]`);
+    window.calcJour = function(i) {
+      const debut = champHoraire(i, 'debut').value, fin = champHoraire(i, 'fin').value;
+      const du = document.querySelector(`#pf-days .pf-day[data-day="${i}"]`);
+      if (!debut && !fin) du.value = '0h00';
+      else if (debut && fin) du.value = fmt(workedMinutes({ debut, fin, pause: champHoraire(i, 'pause').value }));
+      updateProfilTotal();
+    };
+
     window.updateProfilTotal = function() {
       const total = [...document.querySelectorAll('.pf-day')].reduce((s, el) => s + parseDuration(el.value), 0);
       document.getElementById('pf-total').textContent = fmt(total);
@@ -1073,9 +1097,11 @@
         remplacements: Object.assign({}, ...Object.entries(window.profil.remplacements || {}).map(([k, v]) => ({ [k]: v })),
           ...[...document.querySelectorAll('#pf-remplacements input[data-ferie]')].map(i => ({ [i.dataset.ferie]: i.value }))),
         joursMinutes: [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value)),
-        debutDefaut: document.getElementById('pf-start').value,
-        finDefaut: document.getElementById('pf-end').value,
-        pauseDefaut: Number(document.getElementById('pf-pause').value) || 0
+        horaire: DAY_NAMES.map((n, i) => ({
+          debut: champHoraire(i, 'debut').value,
+          fin: champHoraire(i, 'fin').value,
+          pause: Number(champHoraire(i, 'pause').value) || 0
+        }))
       };
       setDoc(doc(db, 'users', currentUser.uid, 'settings', 'profil'), data).catch(err => {
         console.error(err);
