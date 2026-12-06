@@ -789,7 +789,7 @@
                 <span class="block text-xs text-slate-400">${date.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</span>
               </button>
             </td>
-            <td class="px-2 py-2.5 space-y-1">${ferieChip}${chips || (ferieChip ? '' : '<span class="text-xs text-slate-300">—</span>')}</td>
+            <td class="px-2 py-2.5 space-y-1">${ferieChip}${chips || (ferieChip ? '' : '<span class="text-xs text-slate-300">—</span>')}${avertissementJour(t.key)}</td>
             <td class="px-2 py-2.5 text-right text-slate-500 align-top">${t.planned ? fmt(t.planned) : '—'}</td>
             <td class="px-4 py-2.5 text-right font-bold align-top ${color}">${total ? fmt(total) : '—'}</td>
           </tr>`);
@@ -1138,6 +1138,36 @@
       document.getElementById('pt-pause').value = h.pause ?? 0;
       updatePreview();
     }
+    // Jour avec travail + congé / heures compensatoires qui dépasse les heures prévues :
+    // de combien raccourcir le dernier pointage de travail ?
+    function surplusJour(key) {
+      const prevu = plannedFor(fromKey(key));
+      const du = window.store.prestations.filter(x => x.date === key);
+      const absences = du.filter(x => A_HEURES.includes(x.type)).reduce((s, x) => s + congeMin(x), 0);
+      const travail = du.filter(x => x.type === 'travail').sort((a, b) => (a.fin || '').localeCompare(b.fin || ''));
+      const travaille = travail.reduce((s, x) => s + workedMinutes(x), 0);
+      const dernier = travail[travail.length - 1];
+      const enTrop = travaille + absences - prevu;
+      if (!prevu || !absences || !dernier || enTrop <= 0 || du.some(x => x.type === 'maladie' || x.type === 'ferie')) return null;
+      const retire = Math.min(enTrop, workedMinutes(dernier));
+      return { prevu, absences, travaille, dernier, retire, nouvelleFin: decaleHeure(dernier.fin, -retire) };
+    }
+    function avertissementJour(key) {
+      const sp = surplusJour(key);
+      if (!sp) return '';
+      return `<div class="flex flex-wrap items-center gap-1.5 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-2 py-1 mt-1">
+        <span><i class="fa-solid fa-triangle-exclamation mr-1"></i>${fmt(sp.travaille + sp.absences)} au lieu de ${fmt(sp.prevu)}</span>
+        <button onclick="ajusterJour('${key}')" class="font-bold underline hover:no-underline">Finir à ${sp.nouvelleFin}</button>
+      </div>`;
+    }
+    window.ajusterJour = async function(key) {
+      const sp = surplusJour(key);
+      if (!sp) return;
+      if (sp.retire >= workedMinutes(sp.dernier)) await window.dbDeleteItem('prestations', sp.dernier.id);
+      else await window.dbSaveItem('prestations', { ...sp.dernier, fin: sp.nouvelleFin });
+      toast(`Journée raccourcie : fin à ${sp.nouvelleFin}`);
+    };
+
     // Ajoute (ou retire) des minutes à une heure « HH:MM »
     function decaleHeure(hhmm, minutes) {
       const t = ((toMin(hhmm) + minutes) % 1440 + 1440) % 1440;
@@ -1225,6 +1255,15 @@
         }
       }
       await window.dbSaveItem('prestations', item);
+      // Travail encodé un jour où il y a déjà un congé / des heures compensatoires : proposer de raccourcir
+      if (type === 'travail') {
+        await new Promise(r => setTimeout(r, 50));
+        const sp = surplusJour(item.date);
+        if (sp && confirm(`Ce jour-là, tu as aussi ${fmt(sp.absences)} de congé ou d'heures compensatoires.\n\n`
+          + `Total : ${fmt(sp.travaille + sp.absences)} pour une journée prévue de ${fmt(sp.prevu)}.\n\n`
+          + `OK : finir ta journée de travail à ${sp.nouvelleFin} au lieu de ${sp.dernier.fin}.\n`
+          + `Annuler : garder ${sp.dernier.fin} (les heures en plus comptent comme heures supp.).`)) await window.ajusterJour(item.date);
+      }
       // Afficher la semaine du pointage enregistré
       window.currentWeek = mondayOf(fromKey(item.date));
       resetPointageForm(item.date);
