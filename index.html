@@ -195,6 +195,14 @@
             <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Heures compensatoires</p>
             <p class="text-xl sm:text-2xl font-black text-violet-600 mt-1" id="comp-solde">0h00</p>
             <p class="text-xs text-slate-400 mt-1" id="comp-detail"></p>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button onclick="openComp()" class="text-xs bg-violet-600 hover:bg-violet-700 text-white px-2.5 py-1.5 rounded-lg font-semibold">
+                <i class="fa-solid fa-plus mr-1"></i>Ajouter des heures
+              </button>
+              <button onclick="openComp(true)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg font-semibold">
+                <i class="fa-solid fa-clock-rotate-left mr-1"></i>Historique
+              </button>
+            </div>
           </div>
         </div>
         <div class="w-full h-3 bg-jaune-100 rounded-full overflow-hidden">
@@ -325,6 +333,50 @@
   <div id="print-heures" class="print-doc"></div>
 
   <!-- MODALE PROFIL EMPLOYEUR -->
+  <div id="modal-comp" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-black"><i class="fa-solid fa-scale-balanced mr-2 text-violet-600"></i>Heures compensatoires</h3>
+        <button type="button" onclick="closeModals()" class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-sm bg-violet-50 text-violet-800 rounded-lg px-3 py-2">Dans ton pot : <b id="comp-modal-solde">0h00</b></p>
+
+      <form id="form-comp" onsubmit="saveComp(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-black has-[:checked]:bg-jaune-50">
+            <input type="radio" name="cp-sens" value="1" checked class="accent-black"> <span><i class="fa-solid fa-plus text-emerald-600 mr-1"></i>Ajouter</span>
+          </label>
+          <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-black has-[:checked]:bg-jaune-50">
+            <input type="radio" name="cp-sens" value="-1" class="accent-black"> <span><i class="fa-solid fa-minus text-rose-600 mr-1"></i>Retirer</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+            <input type="date" id="cp-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-600 uppercase">Heures</label>
+            <input type="text" id="cp-heures" required placeholder="Ex : 2h30 ou 0h45" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Motif (facultatif)</label>
+          <input type="text" id="cp-motif" placeholder="Ex : prestation du week-end, accord du chef…" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <button type="submit" class="w-full bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm shadow">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>Enregistrer
+        </button>
+      </form>
+
+      <div id="comp-historique-wrap">
+        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Ajouts et retraits manuels</p>
+        <div id="comp-historique" class="divide-y divide-slate-100 border rounded-lg text-sm"></div>
+        <p class="text-xs text-slate-400 mt-2">Les heures supp. de tes pointages et les heures compensatoires prises s'ajoutent et se retirent toutes seules : elles n'apparaissent pas ici.</p>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-profil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
     <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full px-6 pb-0 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <!-- Entête fixe : titre + Enregistrer toujours visibles -->
@@ -436,7 +488,7 @@
     // Collections Firestore (sous users/{uid}/...)
     //  - prestations : journées de travail, pauses, congés…
     // + document unique : settings/profil
-    const COLLECTIONS = ['prestations'];
+    const COLLECTIONS = ['prestations', 'compensatoires'];  // compensatoires : ajouts / retraits manuels au pot
 
     let currentUser = null;
     let unsubscribers = [];
@@ -785,7 +837,10 @@
       const potEl = document.getElementById('comp-solde');
       potEl.innerHTML = `${signe(pot)} <span class="text-sm sm:text-base font-bold opacity-70 whitespace-nowrap">(${fmtJours(Math.abs(pot))})</span>`;
       potEl.className = `text-xl sm:text-2xl font-black mt-1 ${pot < 0 ? 'text-rose-600' : 'text-violet-600'}`;
-      document.getElementById('comp-detail').textContent = `${fmt(compPris(ref.getFullYear()))} prises en ${ref.getFullYear()}`;
+      const aj = compAjouts(ref.getFullYear());
+      document.getElementById('comp-detail').textContent = `${fmt(compPris(ref.getFullYear()))} prises en ${ref.getFullYear()}`
+        + (aj ? ` · ${fmt(Math.abs(aj))} ${aj > 0 ? 'ajoutées' : 'retirées'} à la main` : '');
+      if (document.getElementById('modal-comp').classList.contains('active')) renderComp();
 
       // Solde de congés pour l'année de la semaine affichée
       const year = monday.getFullYear();
@@ -971,7 +1026,13 @@
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const fin = window.store.prestations.some(x => x.date === toKey(today)) ? today : addDays(today, -1);
       const b = balanceBetween(new Date(2000, 0, 1), fin);
-      return (Number(window.profil.compDepart) || 0) + (b.done - b.due) - compPris();
+      return (Number(window.profil.compDepart) || 0) + (b.done - b.due) - compPris() + compAjouts();
+    }
+    // Ajouts (+) et retraits (−) manuels, en minutes
+    function compAjouts(year) {
+      return (window.store.compensatoires || [])
+        .filter(x => !year || (x.date || '').startsWith(year + '-'))
+        .reduce((s, x) => s + (Number(x.minutes) || 0), 0);
     }
     const signe = (m) => (m > 0 ? '+' : '') + fmt(m);
     // Accepte « -3h30 » ou « 12h »
@@ -1136,6 +1197,44 @@
 
     window.deletePointage = async function(id) {
       if (confirm('Supprimer ce pointage ?')) await window.dbDeleteItem('prestations', id);
+    };
+
+    // --- Ajout / retrait manuel d'heures compensatoires ---
+    window.openComp = function(historique = false) {
+      document.getElementById('form-comp').reset();
+      document.getElementById('cp-date').value = toKey(new Date());
+      renderComp();
+      openModal('modal-comp');
+      if (historique) document.getElementById('comp-historique-wrap').scrollIntoView({ block: 'start' });
+      else document.getElementById('cp-heures').focus();
+    };
+    function renderComp() {
+      document.getElementById('comp-modal-solde').textContent = signe(potComp());
+      const list = [...(window.store.compensatoires || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      document.getElementById('comp-historique').innerHTML = list.length ? list.map(x => `
+        <div class="flex items-center gap-3 px-3 py-2">
+          <span class="text-slate-500 w-20 shrink-0">${fromKey(x.date).toLocaleDateString('fr-BE')}</span>
+          <span class="font-bold w-16 shrink-0 ${x.minutes < 0 ? 'text-rose-600' : 'text-emerald-600'}">${signe(Number(x.minutes) || 0)}</span>
+          <span class="flex-1 min-w-0 truncate text-slate-600">${escapeHtml(x.motif || '')}</span>
+          <button onclick="deleteComp('${x.id}')" title="Supprimer" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash text-xs"></i></button>
+        </div>`).join('') : '<p class="px-3 py-2.5 text-slate-400">Aucun ajout ni retrait pour l\'instant.</p>';
+    }
+    window.saveComp = async function(e) {
+      e.preventDefault();
+      const minutes = parseDuration(document.getElementById('cp-heures').value);
+      if (!minutes) return alert("Heures invalides : indique par ex. 2h, 2h30 ou 1,5.");
+      const sens = Number(document.querySelector('input[name="cp-sens"]:checked').value);
+      await window.dbSaveItem('compensatoires', {
+        id: window.newId('cmp'),
+        date: document.getElementById('cp-date').value,
+        minutes: sens * minutes,
+        motif: document.getElementById('cp-motif').value.trim()
+      });
+      closeModals();
+      toast(`${fmt(minutes)} ${sens > 0 ? 'ajoutées au' : 'retirées du'} pot`);
+    };
+    window.deleteComp = async function(id) {
+      if (confirm('Supprimer cet ajout / retrait ?')) await window.dbDeleteItem('compensatoires', id);
     };
 
     // --- Profil employeur ---
@@ -1321,7 +1420,7 @@
 
     // --- SAUVEGARDE / RESTAURATION JSON ---
     window.exportData = function() {
-      const blob = new Blob([JSON.stringify({ prestations: window.store.prestations, profil: window.profil }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ prestations: window.store.prestations, compensatoires: window.store.compensatoires, profil: window.profil }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = "sauvegarde_heures_" + new Date().toISOString().split('T')[0] + ".json";
@@ -1341,13 +1440,19 @@
         try {
           const parsed = JSON.parse(e.target.result);
           const list = Array.isArray(parsed.prestations) ? parsed.prestations : [];
-          if (!list.length && !parsed.profil) return alert('Format de fichier invalide.');
-          if (!confirm(`Importer ${list.length} pointage(s)${parsed.profil ? ' et le profil employeur' : ''} ?`)) return;
+          const comps = Array.isArray(parsed.compensatoires) ? parsed.compensatoires : [];
+          if (!list.length && !comps.length && !parsed.profil) return alert('Format de fichier invalide.');
+          if (!confirm(`Importer ${list.length} pointage(s)${comps.length ? `, ${comps.length} ajout(s) d'heures compensatoires` : ''}${parsed.profil ? ' et le profil employeur' : ''} ?`)) return;
           // Firestore limite un lot à 500 écritures : on découpe
           const ops = list.map(item => {
             const data = { ...item };
             delete data.id;
             return [doc(db, 'users', currentUser.uid, 'prestations', item.id || window.newId('pre')), data];
+          });
+          comps.forEach(item => {
+            const data = { ...item };
+            delete data.id;
+            ops.push([doc(db, 'users', currentUser.uid, 'compensatoires', item.id || window.newId('cmp')), data]);
           });
           if (parsed.profil && typeof parsed.profil === 'object') ops.push([doc(db, 'users', currentUser.uid, 'settings', 'profil'), parsed.profil]);
           for (let i = 0; i < ops.length; i += 450) {
