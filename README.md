@@ -6,6 +6,7 @@ Site personnel d'encodage des heures de prestation, aux couleurs de la commune d
 - Horaire par jour dans le profil (début, fin, pause) : heures dues calculées et pointage prérempli selon le jour
 - Totaux par semaine et par mois, heures supplémentaires, solde de l'année
 - Congés comptés en heures (journée complète ou partielle), avec le solde restant en heures et son équivalent en jours
+- Heures compensatoires : pot alimenté par les heures supp., à prendre par journée complète ou par heures (ex. 2h)
 - Jours fériés belges automatiques à partir de 2027, avec jours de remplacement
 - Relevé mensuel à imprimer ou enregistrer en PDF, et export Excel du mois
 - Sauvegarde / restauration JSON (accepte aussi une sauvegarde de l'ancien site SVH : seules les heures et le profil sont repris)
