@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#002766">
+  <meta name="theme-color" content="#ffc900">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,18 +11,20 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>Mes heures · Dräger</title>
+  <title>Mes heures · Saint-Gilles</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // Couleurs Dräger : bleu foncé #002766, bleu vif #0078CC, blanc
+    // Couleurs de la commune de Saint-Gilles : jaune #FFC900, noir, blanc,
+    // bleu #0077A8 et bleu pétrole foncé #002D40 (repris du site stgilles.brussels)
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            navy: { 950: '#001a47', 900: '#002766', 800: '#0b3577', 700: '#1c4689', 600: '#335a9a' },
-            drager: {
-              50: '#e8f3fb', 100: '#cfe5f7', 200: '#a0cbef', 300: '#6eaee5', 400: '#3a92d9',
-              500: '#0078cc', 600: '#0066ae', 700: '#00548f', 800: '#003f6e', 900: '#002e52'
+            jaune: { DEFAULT: '#ffc900', 50: '#fffbea', 100: '#fff4c2', 200: '#ffe680', 400: '#ffd633', 500: '#ffc900', 600: '#e6b400', 700: '#b38c00' },
+            navy: { 950: '#001c29', 900: '#002d40', 800: '#0a3d54', 700: '#1d5068', 600: '#33657d' },
+            bleu: {
+              50: '#e6f3f8', 100: '#cce7f1', 200: '#99cfe3', 300: '#66b7d5', 400: '#339fc7',
+              500: '#0077a8', 600: '#006690', 700: '#005578', 800: '#00445f', 900: '#003347'
             }
           }
         }
@@ -37,9 +39,6 @@
     .print-only { display: none; }
     @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
     html { -webkit-tap-highlight-color: transparent; }
-    /* Logo Dräger (intégré, une seule copie) */
-    .logo-drager { background: url("data:image/webp;base64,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") no-repeat center / contain; aspect-ratio: 640 / 248; }
-    .logo-drager.logo-blanc { filter: brightness(0) invert(1); }
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body.printing { background: #fff !important; }
@@ -56,22 +55,22 @@
 
     /* Relevé d'heures (modèle B + 3 cadres) */
     .print-doc { display: none; font-family: Arial, Helvetica, sans-serif; color: #1b2433; font-size: 10.5pt; line-height: 1.4; }
-    .print-doc .ph-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #002766; padding-bottom: 8px; }
-    .print-doc .ph-head .logo-drager { height: 34px; }
+    .print-doc .ph-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #ffc900; padding-bottom: 8px; }
+    .print-doc .ph-head .ph-logo { height: 52px; display: block; }
     .print-doc .ph-title { font-size: 9pt; color: #5a6478; margin-top: 4px; }
-    .print-doc .ph-month { font-size: 15pt; font-weight: bold; color: #002766; text-align: right; }
+    .print-doc .ph-month { font-size: 15pt; font-weight: bold; color: #111; text-align: right; }
     .print-doc .ph-who { font-size: 9pt; color: #5a6478; text-align: right; }
     .print-doc .ph-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
     .print-doc .ph-boxes.four { grid-template-columns: repeat(4, 1fr); }
-    .print-doc .ph-box { background: #e8f3fb; border-radius: 4px; padding: 8px 12px; }
-    .print-doc .ph-box span { display: block; font-size: 8.5pt; color: #00548f; }
-    .print-doc .ph-box b { font-size: 15pt; color: #002766; }
-    .print-doc .ph-box.dark { background: #002766; }
-    .print-doc .ph-box.dark span { color: #a0cbef; }
+    .print-doc .ph-box { background: #fff4c2; border-radius: 4px; padding: 8px 12px; }
+    .print-doc .ph-box span { display: block; font-size: 8.5pt; color: #6b5500; }
+    .print-doc .ph-box b { font-size: 15pt; color: #111; }
+    .print-doc .ph-box.dark { background: #111; }
+    .print-doc .ph-box.dark span { color: #ffc900; }
     .print-doc .ph-box.dark b { color: #fff; }
     .print-doc .ph-note { font-size: 8.5pt; color: #5a6478; margin-bottom: 4px; }
     .print-doc .ph-week { break-inside: avoid; page-break-inside: avoid; margin-top: 12px; }
-    .print-doc .ph-week-h { display: flex; justify-content: space-between; font-weight: bold; color: #002766; border-bottom: 2px solid #0078cc; padding-bottom: 3px; }
+    .print-doc .ph-week-h { display: flex; justify-content: space-between; font-weight: bold; color: #111; border-bottom: 2px solid #ffc900; padding-bottom: 3px; }
     .print-doc table { width: 100%; border-collapse: collapse; }
     .print-doc td { padding: 4px 6px; border-bottom: 1px solid #eef1f6; vertical-align: top; }
     .print-doc td.r { text-align: right; white-space: nowrap; }
@@ -85,24 +84,27 @@
 </head>
 <body class="bg-[#f2f5fa] text-slate-800 font-sans min-h-screen flex flex-col">
   <!-- ÉCRAN DE CONNEXION -->
-  <div id="auth-screen" class="fixed inset-0 bg-gradient-to-br from-navy-950 via-navy-900 to-drager-700 z-50 flex flex-col items-center justify-center p-4 gap-6">
-    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-7 border-t-4 border-drager-500">
-      <div class="logo-drager w-48 mx-auto" role="img" aria-label="Dräger"></div>
+  <div id="auth-screen" class="fixed inset-0 bg-jaune z-50 flex flex-col items-center justify-center p-4 gap-6">
+    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-3">
+        <img src="logo-saint-gilles.png" alt="Commune de Saint-Gilles" class="h-28 mx-auto">
+        <p class="text-lg font-black text-black">Mes heures</p>
+      </div>
 
       <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
         <div>
           <label class="text-xs font-bold text-slate-600 uppercase">Adresse Email</label>
-          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
+          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-jaune focus:outline-none">
         </div>
         <div>
           <label class="text-xs font-bold text-slate-600 uppercase">Mot de passe</label>
-          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
+          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-jaune focus:outline-none">
         </div>
         <div id="auth-error" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200"></div>
 
         <div class="flex gap-2 pt-2">
-          <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
-          <button type="button" onclick="handleSignUp()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-lg text-sm transition">S'inscrire</button>
+          <button type="submit" class="flex-1 bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
+          <button type="button" onclick="handleSignUp()" class="flex-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-2.5 rounded-lg text-sm transition">S'inscrire</button>
         </div>
       </form>
     </div>
@@ -111,26 +113,40 @@
   <!-- APPLICATION PRINCIPALE -->
   <div id="main-app" class="hidden flex-col min-h-screen">
 
-    <!-- Entête & Navigation -->
-    <header class="bg-navy-900 text-white shadow-md sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex justify-between items-center gap-3">
+    <!-- Entête & menu -->
+    <header class="bg-jaune text-black shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex justify-between items-center gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="logo-drager logo-blanc h-7 sm:h-8 shrink-0" role="img" aria-label="Dräger"></div>
-          <p class="hidden md:block text-xs text-blue-200/80 border-l border-navy-700 pl-3 truncate" id="user-display"></p>
+          <img src="logo-ecusson.png" alt="Commune de Saint-Gilles" class="h-11 shrink-0">
+          <div class="min-w-0 leading-tight">
+            <p class="font-black text-lg">Mes heures</p>
+            <p class="text-xs text-black/60 truncate" id="user-display"></p>
+          </div>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <span id="sync-status" title="Synchronisation" class="text-xs text-blue-200/80 mr-1"><i class="fa-solid fa-circle text-[8px] text-emerald-400"></i></span>
-          <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700">
-            <i class="fa-solid fa-download"></i><span class="hidden lg:inline ml-1">Sauvegarde</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="sync-status" title="Synchronisation" class="text-xs text-black/60"><i class="fa-solid fa-circle text-[8px] text-emerald-600"></i></span>
+          <button onclick="openProfil()" title="Mon profil employeur" class="text-sm bg-black/5 hover:bg-black/10 px-3 py-2 rounded-lg font-semibold">
+            <i class="fa-solid fa-user-gear"></i><span class="hidden sm:inline ml-1.5">Mon profil</span>
           </button>
-          <label title="Restaurer depuis un fichier JSON (fonctionne aussi avec une sauvegarde de l'ancien site SVH)" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700 cursor-pointer">
-            <i class="fa-solid fa-upload"></i><span class="hidden lg:inline ml-1">Restaurer</span>
-            <input type="file" accept=".json" onchange="importData(event)" class="hidden">
-          </label>
-          <button onclick="handleSignOut()" title="Se déconnecter" class="text-xs bg-rose-900/40 hover:bg-rose-900/60 text-rose-300 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-800/50">
-            <i class="fa-solid fa-right-from-bracket"></i>
-          </button>
+          <div class="relative" id="menu-wrap">
+            <button onclick="toggleMenu()" title="Menu" aria-haspopup="true" aria-expanded="false" id="menu-btn" class="text-sm bg-black text-jaune hover:bg-black/85 px-3 py-2 rounded-lg font-semibold">
+              <i class="fa-solid fa-bars"></i><span class="hidden sm:inline ml-1.5">Menu</span>
+            </button>
+            <div id="menu" class="hidden absolute right-0 mt-2 w-64 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 text-sm">
+              <button onclick="closeMenu(); exportData()" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-jaune-50 text-left">
+                <i class="fa-solid fa-download w-4 text-center text-slate-500"></i><span>Sauvegarder mes données<span class="block text-xs text-slate-400">Fichier JSON sur cet appareil</span></span>
+              </button>
+              <label class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-jaune-50 cursor-pointer">
+                <i class="fa-solid fa-upload w-4 text-center text-slate-500"></i><span>Restaurer une sauvegarde<span class="block text-xs text-slate-400">Accepte aussi celles de l'ancien site SVH</span></span>
+                <input type="file" accept=".json" onchange="closeMenu(); importData(event)" class="hidden">
+              </label>
+              <div class="border-t border-slate-100 my-1"></div>
+              <button onclick="closeMenu(); handleSignOut()" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-rose-50 text-rose-700 text-left">
+                <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>Se déconnecter
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -140,12 +156,9 @@
       <section id="tab-prestations" class="space-y-5">
         <div class="flex flex-wrap justify-between items-end gap-3">
           <div>
-            <h2 class="text-xl font-black text-navy-900">Mes heures de prestation</h2>
-            <p class="text-xs text-slate-500" id="profil-resume">Configurez votre profil employeur pour calculer vos heures dues</p>
+            <h2 class="text-xl font-black text-black">Mes heures de prestation</h2>
+            <p class="text-xs text-slate-500" id="profil-resume">Configure ton profil (bouton « Mon profil ») pour calculer tes heures dues</p>
           </div>
-          <button onclick="openProfil()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
-            <i class="fa-solid fa-user-gear mr-1.5 text-drager-600"></i>Mon profil employeur
-          </button>
         </div>
 
         <!-- Navigation semaine -->
@@ -153,7 +166,7 @@
           <button onclick="changeWeek(-1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
           <div class="text-center">
             <p class="font-bold text-slate-800" id="week-title">Semaine</p>
-            <button onclick="goToCurrentWeek()" class="text-xs text-drager-600 hover:underline">Revenir à cette semaine</button>
+            <button onclick="goToCurrentWeek()" class="text-xs text-bleu-600 hover:underline">Revenir à cette semaine</button>
           </div>
           <button onclick="changeWeek(1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
@@ -171,7 +184,7 @@
           </div>
           <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="week-rest-label">Reste à faire</p>
-            <p class="text-2xl font-black text-drager-600 mt-1" id="week-rest">0h00</p>
+            <p class="text-2xl font-black text-bleu-600 mt-1" id="week-rest">0h00</p>
           </div>
           <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="conges-label">Congés restants</p>
@@ -179,8 +192,8 @@
             <p class="text-xs text-slate-400 mt-1" id="conges-detail"></p>
           </div>
         </div>
-        <div class="w-full h-3 bg-drager-100 rounded-full overflow-hidden">
-          <div id="week-progress" class="h-full bg-drager-500 transition-all" style="width:0%"></div>
+        <div class="w-full h-3 bg-jaune-100 rounded-full overflow-hidden">
+          <div id="week-progress" class="h-full bg-jaune transition-all" style="width:0%"></div>
         </div>
 
         <!-- Bilan du mois : heures supplémentaires -->
@@ -188,36 +201,36 @@
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h3 class="font-bold" id="month-bilan-title">Bilan du mois</h3>
             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-              <p class="text-xs text-blue-200/80" id="month-bilan-sub"></p>
+              <p class="text-xs text-white/70" id="month-bilan-sub"></p>
               <button onclick="printHeures()" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
                 <i class="fa-solid fa-print mr-1.5"></i>PDF / Imprimer
               </button>
-              <button onclick="exportExcel()" class="text-xs bg-emerald-500/90 hover:bg-emerald-500 border border-emerald-300/30 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
+              <button onclick="exportExcel()" class="text-xs bg-jaune hover:bg-jaune-400 text-black px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
                 <i class="fa-solid fa-file-excel mr-1.5"></i>Excel
               </button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-3 mt-3">
             <div>
-              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures dues</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-white/70 uppercase tracking-wider">Heures dues</p>
               <p class="text-lg sm:text-xl font-black mt-0.5" id="month-due">0h00</p>
             </div>
             <div>
-              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures prestées</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-white/70 uppercase tracking-wider">Heures prestées</p>
               <p class="text-lg sm:text-xl font-black mt-0.5" id="month-done">0h00</p>
             </div>
             <div>
-              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider" id="month-supp-label">Heures supp.</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-white/70 uppercase tracking-wider" id="month-supp-label">Heures supp.</p>
               <p class="text-lg sm:text-xl font-black mt-0.5" id="month-supp">0h00</p>
             </div>
           </div>
-          <p class="text-xs text-blue-200/80 mt-3 pt-3 border-t border-navy-700" id="year-supp"></p>
+          <p class="text-xs text-white/70 mt-3 pt-3 border-t border-navy-700" id="year-supp"></p>
         </div>
 
         <div class="grid lg:grid-cols-5 gap-5">
           <!-- Formulaire de pointage -->
           <form id="form-pointage" onsubmit="savePointage(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
-            <h3 class="font-bold text-slate-800" id="pointage-form-title"><i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage</h3>
+            <h3 class="font-bold text-slate-800" id="pointage-form-title"><i class="fa-solid fa-pen-to-square mr-1.5 text-bleu-600"></i>Encoder un pointage</h3>
             <input type="hidden" id="pt-id">
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -258,7 +271,7 @@
             </div>
             <p class="text-sm text-slate-600">Durée : <span id="pt-preview" class="font-bold text-slate-900">—</span></p>
             <div class="flex gap-2">
-              <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+              <button type="submit" class="flex-1 bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
               <button type="button" onclick="resetPointageForm()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Annuler</button>
             </div>
           </form>
@@ -290,7 +303,7 @@
   <div id="modal-profil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
     <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-user-gear mr-2 text-drager-600"></i>Mon profil employeur</h3>
+        <h3 class="text-lg font-bold text-black"><i class="fa-solid fa-user-gear mr-2 text-bleu-600"></i>Mon profil employeur</h3>
         <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="grid grid-cols-2 gap-3">
@@ -343,7 +356,7 @@
         <div id="pf-remplacements" class="space-y-1.5"></div>
       </div>
 
-      <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
+      <button type="submit" class="w-full bg-jaune hover:bg-jaune-400 text-black font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
     </form>
   </div>
 
@@ -379,8 +392,8 @@
       if (!el) return;
       const waiting = Object.values(pending).some(Boolean);
       const [color, label] = !navigator.onLine
-        ? ['text-drager-300', 'Hors ligne : vos modifications seront envoyées au retour du réseau']
-        : waiting ? ['text-yellow-300', 'Synchronisation en cours…'] : ['text-emerald-400', 'Synchronisé'];
+        ? ['text-slate-500', 'Hors ligne : vos modifications seront envoyées au retour du réseau']
+        : waiting ? ['text-orange-600', 'Synchronisation en cours…'] : ['text-emerald-600', 'Synchronisé'];
       el.title = label;
       el.innerHTML = `<i class="fa-solid fa-circle text-[8px] ${color}"></i>` +
         (!navigator.onLine ? '<span class="ml-1 hidden sm:inline">Hors ligne</span>' : '');
@@ -495,6 +508,18 @@
         alert("Erreur lors de la suppression sur le serveur.");
       });
     };
+
+    // --- MENU DE L'ENTÊTE ---
+    window.toggleMenu = () => {
+      const open = document.getElementById('menu').classList.toggle('hidden') === false;
+      document.getElementById('menu-btn').setAttribute('aria-expanded', open);
+    };
+    window.closeMenu = () => {
+      document.getElementById('menu').classList.add('hidden');
+      document.getElementById('menu-btn').setAttribute('aria-expanded', false);
+    };
+    document.addEventListener('click', (e) => { if (!document.getElementById('menu-wrap').contains(e.target)) closeMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
     // --- MODALES ---
     window.openModal = (id) => document.getElementById(id).classList.add('active');
@@ -641,7 +666,7 @@
           return `<div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs px-2 py-0.5 rounded-full ${type.cls}">${detail}</span>
               ${e.note ? `<span class="text-xs text-slate-400">${escapeHtml(e.note)}</span>` : ''}
-              <button onclick="editPointage('${e.id}')" class="text-slate-400 hover:text-drager-600" title="Modifier"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button onclick="editPointage('${e.id}')" class="text-slate-400 hover:text-bleu-600" title="Modifier"><i class="fa-solid fa-pen text-xs"></i></button>
               <button onclick="deletePointage('${e.id}')" class="text-slate-400 hover:text-rose-600" title="Supprimer"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>`;
         }).join('');
@@ -651,10 +676,10 @@
               <span class="text-slate-400">· ${t.ferie.remplacePar ? `remplacé le ${fromKey(t.ferie.remplacePar).toLocaleDateString('fr-BE')}` : 'jour de remplacement à indiquer dans ton profil'}</span></div>`
           : `<div class="flex items-center gap-1.5"><span class="text-xs px-2 py-0.5 rounded-full ${TYPES.ferie.cls}"><i class="fa-solid fa-flag mr-1"></i>${t.ferie.nom}</span>
               ${t.autoFerie ? '<span class="text-xs text-slate-400">automatique</span>' : ''}</div>`;
-        const color = total === 0 ? 'text-slate-300' : (total >= t.planned ? 'text-emerald-600' : 'text-drager-600');
-        rows.push(`<tr class="${t.key === todayKey ? 'bg-drager-50/60' : ''}">
+        const color = total === 0 ? 'text-slate-300' : (total >= t.planned ? 'text-emerald-600' : 'text-bleu-600');
+        rows.push(`<tr class="${t.key === todayKey ? 'bg-bleu-50/60' : ''}">
             <td class="px-4 py-2.5 align-top">
-              <button onclick="prefillDate('${t.key}')" class="text-left hover:text-drager-600" title="Encoder pour ce jour">
+              <button onclick="prefillDate('${t.key}')" class="text-left hover:text-bleu-600" title="Encoder pour ce jour">
                 <span class="font-semibold">${DAY_NAMES[i]}</span>
                 <span class="block text-xs text-slate-400">${date.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</span>
               </button>
@@ -675,7 +700,7 @@
       document.getElementById('week-rest-label').textContent = rest >= 0 ? 'Reste à faire' : 'Heures en plus';
       const restEl = document.getElementById('week-rest');
       restEl.textContent = fmt(Math.abs(rest));
-      restEl.className = `text-xl sm:text-2xl font-black mt-1 ${rest > 0 ? 'text-drager-600' : 'text-emerald-600'}`;
+      restEl.className = `text-xl sm:text-2xl font-black mt-1 ${rest > 0 ? 'text-bleu-600' : 'text-emerald-600'}`;
       document.getElementById('week-progress').style.width = (due ? Math.min(100, done / due * 100) : 0) + '%';
 
       // Bilan du mois de la semaine affichée (mois du jeudi, comme pour les semaines ISO)
@@ -814,7 +839,7 @@
       const who = [p.nom, p.fonction, p.employeur].filter(Boolean).map(escapeHtml).join(' · ');
       document.getElementById('print-heures').innerHTML = pageWrap(`
         <div class="ph-head">
-          <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
+          <div><img src="logo-saint-gilles.png" class="ph-logo" alt="Saint-Gilles">
             <div class="ph-title">Relevé des heures prestées</div></div>
           <div><div class="ph-month">${MOIS_LONGS[mo].replace(/^./, c => c.toUpperCase())} ${y}</div>
             ${who ? `<div class="ph-who">${who}</div>` : ''}</div>
@@ -896,7 +921,7 @@
       document.getElementById('pt-end').value = window.profil.finDefaut || '';
       document.getElementById('pt-pause').value = window.profil.pauseDefaut ?? 0;
       document.getElementById('pt-note').value = '';
-      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-bleu-600"></i>Encoder un pointage';
       toggleTypeFields();
     };
 
@@ -915,7 +940,7 @@
       document.getElementById('pt-end').value = p.fin || '';
       document.getElementById('pt-pause').value = p.pause || 0;
       document.getElementById('pt-note').value = p.note || '';
-      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-drager-600"></i>Modifier le pointage';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-bleu-600"></i>Modifier le pointage';
       toggleTypeFields();
       document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

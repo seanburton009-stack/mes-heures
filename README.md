@@ -1,6 +1,6 @@
 # Mes heures
 
-Site personnel d'encodage des heures de prestation (repris de l'onglet « Mes heures » du site SVH).
+Site personnel d'encodage des heures de prestation, aux couleurs de la commune de Saint-Gilles (repris de l'onglet « Mes heures » du site SVH).
 
 - Pointages : travail (début, fin, pause), congé, maladie, jour férié, récupération
 - Totaux par semaine et par mois, heures supplémentaires, solde de l'année
