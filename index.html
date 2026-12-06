@@ -269,8 +269,17 @@
             </div>
             <div id="pt-conge-fields" class="hidden">
               <label class="text-xs font-bold text-slate-600 uppercase" id="pt-conge-label">Heures de congé</label>
-              <input type="text" id="pt-conge-duree" placeholder="Journée complète" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
-              <p class="text-xs text-slate-400 mt-1">Laisse vide pour une journée complète (heures prévues ce jour). Pour une partie de journée, indique les heures, par ex. 2h ou 3h48.</p>
+              <div class="grid grid-cols-2 gap-2 mt-1">
+                <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-black has-[:checked]:bg-jaune-50">
+                  <input type="radio" name="pt-duree-mode" value="jour" checked onchange="toggleDureeMode()" class="accent-black">
+                  <span>Journée complète<span id="pt-jour-h" class="block text-xs text-slate-500"></span></span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-black has-[:checked]:bg-jaune-50">
+                  <input type="radio" name="pt-duree-mode" value="heures" onchange="toggleDureeMode()" class="accent-black">
+                  <span>Nombre d'heures<span class="block text-xs text-slate-500">ex. 2h ou 3h48</span></span>
+                </label>
+              </div>
+              <input type="text" id="pt-conge-duree" placeholder="Ex : 2h" class="hidden w-full px-3 py-2 border rounded-lg text-sm mt-2">
               <p id="pt-comp-dispo" class="hidden text-xs mt-1.5 px-2.5 py-1.5 rounded-lg bg-violet-50 text-violet-800"></p>
             </div>
             <p id="pt-absence-info" class="hidden text-xs text-slate-500 bg-slate-50 border rounded-lg p-2.5">
@@ -966,14 +975,28 @@
       updatePreview();
     };
 
+    // Journée complète ou nombre d'heures (congé et heures compensatoires)
+    const dureeMode = () => document.querySelector('input[name="pt-duree-mode"]:checked')?.value || 'jour';
+    function setDureeMode(mode) {
+      document.querySelector(`input[name="pt-duree-mode"][value="${mode}"]`).checked = true;
+      toggleDureeMode();
+    }
+    window.toggleDureeMode = function() {
+      const parHeures = dureeMode() === 'heures';
+      const champ = document.getElementById('pt-conge-duree');
+      champ.classList.toggle('hidden', !parHeures);
+      if (parHeures && !champ.value) champ.focus();
+      updatePreview();
+    };
+
     function updatePreview() {
       const type = document.getElementById('pt-type').value;
       const el = document.getElementById('pt-preview');
       if (type !== 'travail') {
         const d = document.getElementById('pt-date').value;
         const prevu = d ? plannedFor(fromKey(d)) : 0;
-        document.getElementById('pt-conge-duree').placeholder = d ? `Journée complète : ${fmt(prevu)}` : 'Journée complète';
-        const saisie = document.getElementById('pt-conge-duree').value.trim();
+        document.getElementById('pt-jour-h').textContent = d ? (prevu ? `${fmt(prevu)} ce jour-là` : 'jour non travaillé') : '';
+        const saisie = dureeMode() === 'heures' ? document.getElementById('pt-conge-duree').value.trim() : '';
         if (type === 'recup') {
           // Pot disponible (sans compter le pointage en cours de modification)
           const id = document.getElementById('pt-id').value;
@@ -1006,6 +1029,7 @@
       appliquerHoraire();
       document.getElementById('pt-note').value = '';
       document.getElementById('pt-conge-duree').value = '';
+      setDureeMode('jour');
       document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-bleu-600"></i>Encoder un pointage';
       toggleTypeFields();
     };
@@ -1041,7 +1065,9 @@
       document.getElementById('pt-end').value = p.fin || '';
       document.getElementById('pt-pause').value = p.pause || 0;
       document.getElementById('pt-note').value = p.note || '';
-      document.getElementById('pt-conge-duree').value = A_HEURES.includes(p.type) && p.duree !== undefined && p.duree !== null && p.duree !== '' ? fmt(p.duree) : '';
+      const parHeures = A_HEURES.includes(p.type) && p.duree !== undefined && p.duree !== null && p.duree !== '';
+      document.getElementById('pt-conge-duree').value = parHeures ? fmt(p.duree) : '';
+      setDureeMode(parHeures ? 'heures' : 'jour');
       document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-bleu-600"></i>Modifier le pointage';
       toggleTypeFields();
       document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1060,7 +1086,8 @@
         note: document.getElementById('pt-note').value.trim()
       };
       // Congé : heures encodées (vide = journée complète, calculée selon le profil)
-      const congeSaisie = document.getElementById('pt-conge-duree').value.trim();
+      const congeSaisie = dureeMode() === 'heures' ? document.getElementById('pt-conge-duree').value.trim() : '';
+      if (A_HEURES.includes(type) && dureeMode() === 'heures' && !congeSaisie) return alert("Indique le nombre d'heures à prendre, par ex. 2h.");
       if (A_HEURES.includes(type) && congeSaisie) {
         item.duree = parseDuration(congeSaisie);
         if (!item.duree) return alert("Heures invalides : indique par ex. 2h, 3h48 ou 7,6.");
@@ -1070,7 +1097,7 @@
         const ancien = window.store.prestations.find(x => x.id === item.id && x.type === 'recup');
         const dispo = potComp() + (ancien ? congeMin(ancien) : 0);
         const pris = congeMin(item);
-        if (!pris) return alert("Aucune heure prévue ce jour-là : indique le nombre d'heures compensatoires à prendre.");
+        if (!pris) return alert("Aucune heure prévue ce jour-là : choisis « Nombre d'heures » et indique les heures compensatoires à prendre.");
         if (pris > dispo && !confirm(`Ton pot d'heures compensatoires n'a que ${signe(dispo)}. Prendre quand même ${fmt(pris)} ? Le pot passera en négatif.`)) return;
       }
       if (type === 'travail' && (!item.debut || !item.fin)) return alert("Indiquez l'heure de début et de fin.");
