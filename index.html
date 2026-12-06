@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#002766">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mes heures">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Mes heures · Dräger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Couleurs Dräger : bleu foncé #002766, bleu vif #0078CC, blanc
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 950: '#001a47', 900: '#002766', 800: '#0b3577', 700: '#1c4689', 600: '#335a9a' },
+            drager: {
+              50: '#e8f3fb', 100: '#cfe5f7', 200: '#a0cbef', 300: '#6eaee5', 400: '#3a92d9',
+              500: '#0078cc', 600: '#0066ae', 700: '#00548f', 800: '#003f6e', 900: '#002e52'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 50; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-backdrop.active { display: flex; }
+    .print-only { display: none; }
+    @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+    html { -webkit-tap-highlight-color: transparent; }
+    /* Logo Dräger (intégré, une seule copie) */
+    .logo-drager { background: url("data:image/webp;base64,UklGRkgtAABXRUJQVlA4TDstAAAvf8I9ECrN0rartiU35zaERXuNMfcpMNQF1FXU9fjS6WxYa6y59t5rmz4zCbNlppoh1q6YZjsdU1hmZnYvS0ZRVlfMWcLRqNYyM2THVC3haAnNTHUBYtYIM8zWaZmZe5RlttNLEWbqCdNYijIzrVZBxDGTmLHF0i7oOmS2s9LMPCKEoyWYZmZmzlNmbIvVMpNwN1LMWqvEU1wVFXFiRYhZZvsozFRiKAWTmekGxJRmhmEYZmaGbGaIu2Z7tyriRIgZZ0MMKRnTzMzDzMxsV5VpRlQIhmOZmVpiBjNjhSgdJxwRkhtJciRpdDoB5nvsy1nvVGV4RFZ37x77jxynwiq5EgAANJ2obst263xrZ2WezWzbtm3b7uzLtm3brW0tt+3/NwGY/C64UG/jjgQwVOdoqxCiqCoo44Q1Ao6CpSxRuqiLqO0oogs+IAC54H4GNVYSAN3vBG0aOIO6iTJLtfWfDu2zUxqDpFPrD4EGwC2mY0pg4eSkMSSupOCDBYZ3MLxA0CAICAzmy1aWUZODDNIE0FwDpK2FlcDxD8ebupv6OMs6UTlfRp2sQ7xHXRvYZGNATr+wCgRu6kDqjYUnGD5ASQVRKM5RYGOMS1MK6Cx8BNSnNAWE64CqngQqdT/oT89sJqMGLnVUsDGm71LXzTzNOrUXHSyQdupJyXDexhXJOd/mB4Ra8ELd+BTwk4Ne9SURJTV6zI6IrIdPQHMY2FdCVkti6BsrTQxt0oZaOKPHatJB6YPMVKwAFFNOYZ9wZRuZBPnCHfinL0Vfj9+I7gztZlKX0avOgjsSwZAKMj6jB0aPvy+ijCZpwRUJNdVE9INSTim7wNClKiP8I/ykKqAkUflTzKk+DkeI/OHGoom0jUpiS3Ur6Ekv+rq6hkDKaTa2NKTQqwYHkQ7t044wurounaGp3d+vHFBTTP0N81D23vus3Bd1/7VRbEmLLbzTAuiphiSxpQfhINuZ0NUXEe39yngIOT4OIsuMGk519ed8kJ79bQ6oqSUKjppCIaehS6DEsRBCpLrseF9Sz1AySd5sbqMHpGo8CgunYOCtzkDXkooSBdkNxm2o8SQ453yJ07Wc87f+QqWdUqLsdo0Ob+MIZKEjn9FM0/anvgQktsEUauFiph7NBrq2g84pbW5jV2psCkMlGSwSBerr2s7NEHLQa5qM6ISLfJA9mpQh0IBsLAmIcmeErrWYISqGHJNVQycrZa5FBOlaz3mKJmRTRWvtRNcHIb7ahR+YIRtJAsLrrK1r384rvEMylgS0kmaErrkLAlFjh248SjVZtDai67/okF+gKBqGLRZ+oKUaG15wykB6xVTjiws7mrKUO0EoS0zttJghFY+k6aK1Ea1O4BAL1Sg4CNp+oFkc+HsAH02C8m3hAYRm0FBD1Idb6vNQzRetnZsJUhH84IJsEIUl6rnilIn0iivVbdUoCrt9ZsawoIWn9gdvxmg952nGhn6iIRuCxKWWfc1mPwgcIAw5EgfBxwvNpIuIprcOjW3OaJEFWa7MG5CNgIMQ7AUjwlcIAB/J2u/fSdnQ/SgoScjmjBadQzo4qAZQgNCWpYykGaUZxQgKw+si4bRrGBG+Yg/wJo0WWeDJLcKmitArsDERoTSMmJIItxR2kR6I5bJYMxrnVH8hmzVa+H2Dh55C0CKl0ayabsX3oBbhqJSnF6y41k4LNG208EeBJOwSUD5kKTNpVplvIUcipLPTLynY44Ft2hgaCu3DYWOsCjmOCnq+zUw7vwfwRRJQvudtVkyX6qjis1BNGz3IiaohQy/AlCVPZTiSxPXnMTtz99rM0YOcII8k7NZjKa9YdzSiX3mbHaqTNaaOKIRNV5q6Zy8dXjBhmBfh1gMt5TxmJs0qpYBkkR4IeV4wU57ERiimigh7NKBb99qkou2Y0nF+cOiFmkQlDyLHTD+ikoZchIMQyo6LKPOzsFNFlM2vSDmiHNf5nZgo8xu2tDAMpcMHTKsGKtQU7vVOuoYR0z2vLT2chxppPd9mJc2omqAwVRyA2qTu77Uyb3yyg6N2piqiTJR+fsCOMc9st1BhZjFLmImoIEZcizC1zWcE7CISFYuXhhXhaaWATxmFJh9GgiSemuBdnxUtPMUWPMyQgOrrwgNuM9JeeMKET0iwqMWaRJvlSkYG+VVPIRUqBGXCJYCFXKDJ7JSOlTgnlECGGgfFwA8YGayolC74CEiw7yfUZsN072gVqCmj0LSqBxwcDa5zbYy4ktT61mGEDTOLhYufsN81TJjuXrcw+WBH4iCo5QM20l9CqYFCE7LgCMbtIAsdx4Y2m5J5FyrMkIDwxQsmhCf6jAQjW6xDWA8aXsnEYEVgDfBmBMCxpSlIs7OuYyPOKSrohdqCDwgcV+SYcNFxQY4Cjj3MCBbcWkQL+/2bwdrmBGZRmYoZI8JX8AQPNSS4/hUDBgYriErw0O5nMHphN7r9dR0Dwn9jcDQrOUiV5jEjRJlhp+ynDnKyxNTMLKEhLfRNq8aABASLGVG7NKManFW2aZFY6scdx0ScU0ohww0JSLnNzNVsbuYVIcGYE0uozwe1Mp8naKiCBCSalhbLiJaDBo6FNCNuRxFyNsHX93M1Ev6lKWnHpuwa1FvRtdVobobgDokmpsJ285QFFyzwFCxsuEEVm9vYAw/nczURGc3sFsNrFcYpUakHQZ/QwK4mczNUReBoZnIQErxgIiIsvdDQg0Ll59kgY36uBiL7qFt8wEBh3BxD9T7o03JQPTM3Q/nbU7bJcQls9MsP8l3CDxIXTNMyk7oq9YWnGR0CDYkqcpB6GjQ2F6ZK6coZ6iJuLZocD8GGKQm4YOdqAFAYek1HnZpFwlXBiNLT/Npqc0Ciqv8Ew8YEaZmhBsJUwYlsre3DWjQ3e7iHPGZinoq4HEX4QQFf+ov6KI7NmIwT3Zkz2T2gUGWJkw3aI8iu74rUjMnEceSD7q3UAyiLpscD5CkT1IBwSIdAQ4BNsB8wBrE/pTwvnRCpcy6NRaw7/mZoYm8eyqLqCqj0FZokGoLPuqlop865tC3S+TynmSKx6KGHpmcCgjwrN7wJVCMAJLDfHxhe2yek3u54n3danSz3OTGJuvPfDtU5IEEtbQKscjLUzdRHuc+zTquT5T6jxgf9L4j6OQMSzZBVWTmvVRoFbAJg4W9OkqcUF+Lcl0DUSxg5cOr2HQRE0WgOGwMgKVBjlQB40OGWpwRQf7kfygBhdC/3Q/lM4hPwbiuTD0BiMRWtGLasPIuMkaNuHIBNJMZueQEGC24xdpVYNEUTEL2ZgACwkveUBazkPQVmVcITBUAlPCkwZf32N9sTqwvX/Y1hWZB4xhOTZibR/g11GSXAW34EBGPwaSmn0TWazbYnNpouRfPq4c/NjrzghdqOYlVR39baqS87YlFMxGyhlJQ9PmIipVIWoawk54my9WcLpaSUMglHmVh2rFVKSSllwqKUUiplbWhZq5SUSY8v2pNSqcJi9ImTVTLhvCcLVNcms8u29p3pu+xy+SGPcvV0F3iMAaj6XbjxLydwL736WYyquLL1YlXCpUUDtirhiUJdqoT3lA0NWyjJOU8Uqqz40En309dZutHyCZBVknOJsR7yh6C+tMd9Brx8gPUotlRelNDHSckiFO+bUEpVS2m5zL0cG9EM0QJlZW+HRrQ1vBMfAhwABymj4ePgJF5h/e71NAgEyvZ2KPNUQ8+B8JuS8m8DKwS5vSYAcFUPkmPEDYZOnhe2x68e6FHgFzfzY1YN8j4M3zPtDytha2Qlx4jqeDY5/uEI7fOCVnuCP2bVH13rVYN6fzOrVXhIJDbkm6tsbmNXGFFxaevMqoT3FMY4u/Tv0XHtUi/oS9/DQ/zbPRCiKamEfKpvOyBUEhqI2gm9RCOESaq57W2HsPlvCPj5CU4hucTI69zrJwtQJLYkCvkCRP8JbcdGtXoad9KNstyPnOdZlnVaURSVpd7yE3iZo+z+xRLBgUEdl2VZRp0s9z7X26GuCOJ+qQCSgjGbWAALlyC1cuAgwg9KN2XxNOa6UScLy9aWf4N7QK8mRQ8AhkCf0fYphbdOmDq0G6aC5qNOxmqr1OdFwT6vd3xtQfyIVUnf3dpfJgBIpK0Tqzi3GJEvP4pzWPsECfGHQVVL1X/I/+a3ubKT5X7EPM+zrNOKoigqy4hqfwJjJbcAoDYJ+tHTCRxN9XdbhA3KSZR77/OsFZVd7VwqRmzHcZqmbtF+f+7oKLaj0DI/ujlT1/2+c2ksRKrL3JfU/UG7rQEkliUJIIgkcSTNIDUp93knKrvaOJeG5J0MH5Rjr4lNgMXnQJxAPXQnmfdZVHa1ds6lbDpndLeMMu/zLmWVuorGmyD70wH0LHuKSyz6Xd7+fV8CcW5AA2WGitjtrPA+zzpR2dXGpbEYsR2naepG7LtNKYSJik0kACxc/KtRvCm/z4Zy0PI+75Rdkwoh4tQ5Y3S1hR+DFzocTT8VuuX/WJD44XERUMwohdnAujTtpW/pVMSpM0aHaJxXpF4LCfy9YXsFmej4VjcV7dT1jdFMG9N3aVvEusx9RD0fOIPwTAKJZUpxAFj2moPoUSdTWimbOvc+i+a1awvRTp3rG6OrbLqnMSGxUgJYeg60w2laKcSOz6OuEyJ2faMZDKMRnej6oPGk3bb+igY9RiTw+oIM5J2+cEaHb02sxNJhBwbB+sgJZ3R9u1T0I98JPBTEfmNAMqM4AHzqh6D+uvN577NSp0KkzmgGJya2B4DAHViD5usH6fis60TsjGY3tLQ2ojsTpHMz9FiwCz4gQLdLNL+y1sDpcK6FBAJrBL0wMy+cDkcnXMsHWQna7WthwQeEZUJJAEGLvNrAvetvmEc6FmlfszsRsT3ADvdz6vynlOelE6nRjIeY1kZkQR8+Lyhbs8IisMZLzFOnw7oGPRxH0J/ySBgdok6U/kvRKAELPiBqJxWwpT4f4Ejcc0O+o0XsNOMTD5sAx0NiQdPX8WUc93UdhprWcXcFJRZQNVJYcEUGSczLgQ7v6nGQKRP0nI+dDtm+iHKagqU42RopBSy0eJA8ml3f0cIZzf6EQwJbbY4rp1nyHTcwuj5DTvfXn6H5thiqJgrrUNfMxH3deDiu6kgioUPYxT7IxGbgtbAJ8AqD/C99VzhdnxOMQmKWYkO97MuB03UbdlrPzex96zBC1UDZdQK3+Tkd6tXiINLpbJrqcBadCxuaL8CrJ4GDoPkd5XpgdL1OLCRwM7T7fSn6uo7DT8/5wPX78Z7RFlWzcvaw/JxuQBxDUupQIKfDelD+qtWw4BlRJSux8XkecN6PdR1PJKzE5jb+99jpiL6u6wag52beQU/aanEQFczM6QYk8b++9+pOh7crgz7YP8iqSODYz8DrWNf1BEIB3+iQvHO6zhuBnps5OfAq9UBlNzOnG5CyAagXFVFBOszT1g5/d6GqwLFRkOI8EkZPDhT2+wND4NSsFLruG4Kem6nghAVXZFUkhiIUhLzENCCb2N+fD3S4C08pRzI+hWC+CHrep07X+4RBYeh282351OmJkfk8n2GfkFWwcpbQl8W6ASUgcp0ROuzFzDdecKFKxmEVflAUCV3/E4UnazcLmpAJHYaNQbsWYeqQlR3fUwfFaUboBqRsZd6gOV1iQq+/7r5+d6HGpvAFtvwEnNOThgSkVGcoJD1x0mKGEoZkXKr4VtQEGqjfiCSeax7r8Bf+cSIZmwVhbHhRKBQ9mSDID+9wOpEyH+yZfSqrxvPUQSrKC92AJF5xHusGaFZ/nmtYNY6ddNyk4k3nEyot/GFAjkPhd1OIm5pGVEiigeEFp41AC3/k4OMg9E7hmL5L47YYY5w6w5peSUMerltQY+O4BC90A0rwpfNYN0RXElb2A0bYqR/jYhH3u2Ury/1Y8yzSqUgNU8LvCMnY7OwdBwt2LLlUiNQ5l7ZF25l6UiDV+F1SpkwqROqcS2MRO7Z0nH1p9KZ2XCxct5P7PJo7NKLJ3W33NojTtv3E9vCK/vQrIg7aNiGHqOQyd9POfEeLPkOmJMJvDDsWCVJPO04za0Q/aJB7n3WiVpb7vKWFqxuFiu99MKMZTuNu5n3eiVpZ7vPICMOSODpKIZIpBuNiMXLsTK1MKvpR7juEg2vY97uh1iKWOdyhk1VhvIc8bAyx3G/5v0t8OTDM6IFfG3wsHERpRydYMYPSR5Tl7VKHU5l96Q9SqQd0PiZ6E6BH7HsY/9T4KO7XCccVeMGOc1lO2Q9opU7eLZVSRc8/2zAPfzmRzlHue+eRnx8w5CLKyk+Hrbd+2hYjtlM34TNx2m3lfuS81XXCVc/EcTfz0Xzgf1d+/5tg1EImfPSetFj0KEiCg6x67ZhpDx8w5S/kGCwWv+jIMeK6ngZ78Re0JsYqX/P2qcfzaFAfdvF5R46ZQZR9mp+8Csa6AW3pd7lrb/rMaBMFkVxwoZJ15YQpMz9ynpVapGYCZ0Q3z89rp2tRJdMKIHKlcq7Ig1RoQDqh5GZPL/ORS6ti4rTM81skrg/s8XZOAotK3pPKWozXqoRb4ECCBNMmRUQQK6b8eUthR1MYjlBpNJuDzvemCX2MABTniZRS9rgEsAFtA5pFH9eDxE1HRrMa54EnCfIALOeJlFL2uASwyruMSseM8AR78DpKXcdHlM2/ekvf5pF864sl+G2b8Pmvbqfr865wE7W466mJb56iebgWY6S7wLDfUscFTGa5Scdj0jgwyPM3/IKGpbMKAEguFWqqOLDPM+hcGyPaBQvcP+RoHLRsvGBjkAcZDkoE6EmLsVrFgY0u38d1wPGnvWCl7V/Qd4HqFRirVRy4mSDbLcdKO/+0kHVj4qxFMxjgFyB1PBjjmnsKsKKUPU8fDSjQhGyQv9hv8aAAIPnIEgBe6BE8oSg/6oUHPBaiU6Ezv6+ze20HAkBxacGgncVBB5mPHCPCUzzBR0tAVeTbTAxymqal4Bbjtxy4gnx99hTuPksZGXjiXKCH8RccQ74ZZC1yjLjOtqytF9fNqRsrfisBFAkfMSkAoNJXPsFn9PPxBCz1NKWXCMhEWYyxkD0AO6apau3yzEYJynThAXX9AdNUD8fwMQKQPQVmOfb4JVc3bLTzfSMZzdq9tBwLrkM98l1wsqiuSvAFNhywZnE5RBulY+Paslu3SqGqs7jzIEcfzLDRLwm4rTYHbH1cW+vCghgD4NJijFZxBTykjT1oj137/zThSvNvA/AC47dSAR9z+MQ/klGo7LbyBxwbTcDwugVAJhZMz+IS/IAN1zlli1EtNibCl4YBs/pL/R2QqHaRzFKGOo4xhaPYVLNpVqc5eGGQqPIsKtN6RcyG0SsrfQOqLq6t82n2CCVRRcWBgw7yw020Yv+3kShUWSpc4ieDAqCwY7qUZwHVK8C6VYe8m2glE6akYLcOG+xICm9/U82i8ERB4Kh+gs92xaz1cN95yobwFYWDo9o2KT5oJ2VCu879Q9aDCxr+hpXbFcyiypYDq06w4vzrg1tUX2LMXKEeOa7ACza6YsugoUaSWC1zDJjAgBi3sSpqgATPNY/Z4vjWXjBhNqU+2MSqqqGHCop5zEacB1JHrw7MkqDJO8Ysqq8KTKzM6mf9IFahlkqNohKL+pT2gjqOCW3K/YMciePTbdhmQHiiDCSoJbcnxh5xIiNxTvmDBNW3dgOixcgxIXwga/A6EJ5UEmZRUzmxEr6iGPQQ7gWWE+3NGyZc5yzG8tW8YMBlq1lZE4vf8PNKw1QCyre8zYTwt2d5DcBBSfGCkZdTDyYwvAYdAkrVBhMqU1J2CNxWhZyFOpuWYyLNVkUy2o9gwZSE3QOBrQkUnmueMqVwjHnKhF5SmTegatHDzvKYkSdWD8I/f3BMHoSnykaCsLegdGQpG/mbHgutUBZc543AorYcAVFeMEapy5hwEWVlGWwtFI4/1YaNK6gDs+kze2FWTSZWrG156CkQNTGzM/RGI4pkIc6vE7Jmu2fuObCRZoQ2WNTSYp0PUvbZoIqrA9fZqULNJ1QuqtQDyAZAaKyHK2BB+L8AXqMeHiBPmSpA1cpGOyf6BVkju9OWC6s0v0DISYTRJhi3oSZwj7NmCV5xFkrCfwH0agILQmeWhpXwt4TeZKI796ondK+RgWcRVkSJ4LVR+Alh9gLAJxU3vMnUzLXW7jmEGXXMJOO3BaBQNFt+9CSDcPAYmy+UiEkG0f4FN1+owicby5svf3tyERjstQnzxB5+YWyhpEySHouLe7uYblJInlgwXVHttJKCKyy6we8eNuZSb+VmiOVIqQalcdXnXPO17+GfRm7aiEoA/O5f/oNug6pre2u4spXljJaazekQNgECULTN976vzK/IonltqKA0TWMmzXQRBWzRGNrJu/bZvBPt1Bmjw7Yevj0DX7qpdLLY7w8Md3LRfn6QGh3S9XDYNevhHvK4ecRRmeJBBme6wujwHsebYiHNjxGqRhwENy9qluakVJsjNsF6QR9nwugwH8d7YsFFbzxBjRPcOxM3gqQJUijsYUU31uE+jktgwXQJp6QuQ9UG8p+2XO2yc2qGKItt+/X7upF8Yxb0wK9teU2k3Wx1o2vuoko9gGx6KCy7fN82uoEkWDVLGYhzoko82Zr0QCvWi9rp7h6hmh0K65zSjNDhPyaFkyoNA9o84Nu3sgZKLd9XENjUzHQph5ugaHJYtSxIg5/TjaXA0MlDRZw3DMQ5UQl4DWZBlOkHuuYuaEBZOWfY5obluKyZOd1gYIuP0XEM6DivlD4WV20Wb7qT6tqnGVEHCjQ3tvmMwCXPzOmGk4BQ7AUL5oMFfbRjzNqq2FkMlSTN/rH3GRD+u6PX3JD4zdn6pvFwEFmyoV0Z9O5qQGLHZXsAma+DEEqnmaCyA6+DJ1ls/T9NUdOXXkwhWbUOYWEtpxuPwttf3TChXRk0ZfuLgZ4s7GiF7AHLqP3XLZ1m0UXXD1kHVDGoOVXz1FGCDz0jdAOCTZ5CyzGh+8bTDATWuHoAUD3OOVcAsOaPox7xpq9ZNCXR1jqw7K3Y0T4CUPuo6QXvg9I5ZaTsq/6KK01D4rgCL9jQetDJqWdpYp/xJhajBqCOIHBC4Pm8NdBstn8J1V8kYE7rO9lrzVPN5JRIgh15oRuSxP7t0LCiXRr57Cgpo8d42H/pLbxGQs7Xv9lXmPkodprRgb898HroztdcTxUp/L2j3NQ0JhTFBx3e4ZQVrZ1w3VbuF81b8044zaqZ3+vmNn4U9aBNzaeMOH6+F7pBcRCM/YAdrbVxqVg0dkYzLFZQfUWCugjJqRCrPkbHsWVcGrfFeNvC1IW16+xmLcdSnbrO6UI2MxQ2W9dohlPRL1tZ7qtY1gU4CI4zIuzS73KwVqGZwfFyvGAn1pmPToNqbP9P/9M+aaqicT7pW/ogpakHqy6HsLiWC7k4++WQTQ2Fl5ClrPT7eZe6mdj1+pdbVPVssrQekICgtkKEW5w/Vyg0MyyOh2inNIwQQWUr8Kf9w6JKJr3xLu7tok6Q4BhXDMLMLAma9NObHBI3XRrNJimo8w1/DFBwWVhUUeH71IuyW+TC3a3rQkzMEPkiQVOD4/a8YMN1vtSrxj9RqHYdIQGZavn64TXIf4JMbLPj2zDSX/fLDYHGLKpfT+B4uzNzYeUims0HgUJzQ+Lr5G0m4uwBMItwsk8d+56ZCye3Ou3T5w6JJofCc8hSFtKMqg49hBSsWrx3PxdGbvXhBv8FHE0OC3tsLceCy1azSWhB2aunrpmZC59B+RkqpQGO5scGlOWIBRcRzc1ahBcUlhH/mxEmXIzI7peUHDiaIEv/TdlnQPh7AQ8zKNhL8d1BmAz0TJC2G0APzZAD+U+lYWCw4qpDDrYAseVLzQYuLFKXBzm54x4kmiAFlp8GE2bTzaDCDTbBZn/fR4PU1J8TJs9ez2aAQvPIzFMRl6MIOaAH/OQgE3mmRexM3Zh+KlzkS5rqZwwkFk0kF21vGWzoQVmc83B0gjR8Hp9H2gnRTlPnnOuz6JxzadoWItVl5lskCzRJQSQXXKigFKrOkOmHIynSE9r2lFDrKaDW4QAkAM6UYkv9h7C4JPM+z7NWFEUli1EUtbJ8Q+8zs53DerWUJ1cPFBI1ZKhbhqPe8hMIlDgl1NlLg4BNCgDLjn94vf0KR/9O9v4rd/rZt7edvZ1L7fe2ne39kY9H6CBUvZNtv0yajwt9c00ASBRqyk73t+2NsHkuYUi0OnxsUgKnhrbVKAAoLjG6XHY5a65T+zUvZ5nE6IpLixozI/x/X3OrzbFOKA6drBtgjM0RAFYlnCfKgmWrEs4TZcEgQ0ePh/5CjdBtmoxurS3YtNZasMvQtdpZG5JNGKsSznkilbLWgkVrCyWTHuc9qWyYgCN0myKq17Oob8WTYvpG0SsAYJdBbr/15/WKXuMtnf6FX8jBfv83si0GKf173gmh7aVd4P/4Cx+ayOGq3s69bgAAihdTV+c1mSkSAC9s7d90mRRsN/Pe+zzPsg6jWZblufc+jygnn5dSTYkglgtAAUjUFEuCJ8jKHW0yabEJsJzE4kl9xRU+K3UqhGjHaZqmjs00TdO2ECLud6PMZ2vsnbY53QUAWUyxrJozcsMrJysSeJCgI9+wz7qxSI2uY+NSkXYzf2BBZ+wRkFMrBHlWftvfm6T0sIzGc9e+HKRGh6FJB11/wDTZJwplp056eABWXuHCxY9iEmIVKvXgHGfmhdHhaYT2X+4hADWFsnbeZmKeirh8MqKAH3TbHWF0uBpR+iA/9ntyQk6VcBBZesFEefEHAjvpUFiH5u+McTp8+8J/0cq8gQVX5JTJy2GFgt3l5EPhvVN3zMwZHcoiO5MKEuhNlRw9G/2SaGOdBrWXELN2zSvxczqsB9GFBSWJZEqkh9vwbRZctL1lDepjhJdN1F3NzOnwHkRB434H1FSIwv1kKRufXTaoawgvjuuamdNhPujsnMBdqKkPi9mdR46JFmEUY2woLaqx0Epw1b6tw134C7eJnfJQOOij7hoW0uxXwjak6LNz2FBS9kHubt1+yOm5mUp5Ihnbc2CFkDSpSvAEs1SzcaVQYbPRxbNgyhtYGlIJiMpWDHTYmyUnsyfIMSh8HzbaG94GkkkUx2/xgok4v07IcLHY5Q2woM3qN2hVGCXY2Yq2Dv8jyyu0WDWm58pGmhHaUEyibEFrsOOYED5QBnphs7XvTHsr+wwIT8sbPISsOuSdr+UagB7kD4BkNInrzGMWTElE2BhFGFg1IZJ2/3ZIgTQjTww8bHqfPXIMmB1S7zxGpcKHY7de6EaYDi/44/FitB724QULOs6plS2vuyJJMPaJCwepLysGrBCswgbAG+mwoAee1CfMho61l0NYWcs1BB3nB4dtXJGjcDwxVrILQa+urOQFgGXHryZAHMGQChZlpWYzzb40kpBRuPs8ZUHH2bFjNmw41vMD3RjTX/JcocZAZcaIjvOhqYnZerGSSwDY5GQ+xPBa2NaCC7Wd8HAspZ5qOUZMeVJQIdPDPrxgwgSGLvqrYzZkCvtBh3c4ZcukbTFiOzWMGfMnLxFqJInf3HFs9F/3/VZu9zBr2SskVwCwTiUPiH2f1C3mK/yeMcGx8mRx158mJ4I0m+aGVlmOImQ4Kngyol1JG39MKKQNEYlTX8tpho1wZeZHzjvzThiWtPBfG3wkhYN+NV3DhHYRzcZzB7hlqJC8h0XXHF4SxA5vm3gt8lk3vcnhhiYytpC9BMD9B5nIBppR16IaKTDGkOjhRvKUDe1K2iRqZwVwWdiQ4HiNXrBjBqXv3MDubokSSuS6290+krdL+fL9TyPz5cAwlGZXuuBCpUaySAiTLceGdtH3vvJlgEyUrZVVssclRly4+M/i5VBKqFeCAJ+XfZEa7ToTgIpN+DY2+l4VE6kw4sI77VlQf49aA81q238EJGGj8KlSbdjQfb0hTed9LwYAlfTGvZjvgjmLxZ89csy4rv9m1MnnsDHG+K0oH2iyP4vvxuyY8jQOBHYEJKAu8m1GtNP+/qjNhm48ACA5l0oVdsyFUkr2OOfSYuSthTfYpXZBnUXcs0bH56URcV8vOiGoWANVX/b3Tv0n/3DKVCs3TjMr/G7Bw8Zi8YuOHCPaxFlGPfGmziEAZVHVimqZk9i/0mhWB51/dcfPEIBN+IiJBfAY3w31fjZgRlNBHTKeQY7E8fZWDFjRZhD5NxxQTK21cApK1Hi/fzM8yD6v+mgCflAGqXcj7zvzTsROjz4BWBkRNe3oCxBljPcLnNyZHwbh30vb1lsmOii9j/qxZtj8u6EIQYYNEnzaJ9RmRWvnIt/Z604/5WHs467HS8i8672VhjGOS/CClUEeeOg1Az1pMcZCJsCnDrrZC2aE/9YLLlR8JIWhOndeXcOK1i4u83yOMHn6v+V5PeOhIXS4y4dO1mVcFigU3+Dqv8tGq3yq/3dMJ/Z0/uK97GDPB3NeUe7zznxfCGf02CcAWnd8VfM860Rd0xZOs+xaRFPc2tDh+Id+wI7WTrj5Vp77KpaazbFIEErymJE4C9y2FFuHxmLclmP2zW8o2CEqQG8kKFCqhg84Zkdr0467wQK599n8nVAR/832Pjth6th2+k/fOGGGaGE3/4ZCoBy6spV77/NO1O3HInZGV3FC4EQ12+04dc5o1oX/0eAIHYsA1Ol1DUNaa0MFpW1RRcOaxTKi5cix4dZ6x8EPLiy4IlFVWeAC8wEjabY7FKNwXPWKAUtaa+NiIZzpzpdRFLVarVYURWXZ1calQojYOaOrPiEIU/O63z5U+EDi9H+JYKu+x6DwqVJt2Fj5GZ4mOKqs7MbUy5/BseGipYthR7J2a3+ZdrOWY2tUY/pujH1jjGZwcjHIjxEKIZTgnDIiqAFJPIss1UwO/IWCo+ocD57FbJjyNJajGAkcv9aLuqjLyUXaIpaBDCMU/BquOG08HO/aCzbMD3j7VlYPEu8/S9nQbtgYqFGs3Ziyte7KqZeBr9R3JAilHq7aDxrRW2AkzXYBhRpyrJ0PmNCmvFTIUcCxWy+mXNy61IShOleocLJKvpEsbTgJ7t23mRA+kIPltbA4kKsvDROudbpjsWrxgXfSqRZikr9qSIQTJHbcWr/hSBD9z2MmTHmpkLWAwjHmKRNp9svHAol9Bg2vb6ZW5mYqSgZHWCHBP54RjUbhJeQpC/2SFva7wNaE2x/hBSOrIhkDtvmMwG+ZEVMqwt+9kja8rNwPGL9JdmQN5/tkTKSdPcOipglOLE8ZIciPzSZ8d/lgCkXkgbuHvrEWCuEFheG6ddGru0ZDaWYjzon/Q9ZGYf9Kw8ibHhsUHuQNR27KROR3tREUwgwJyJDPlvQnIsIfNnithkCLrqkHSDy9J/fB3BSJyF/SBUMi3MBByzxf0p+Q/PdaFaC7wKOuE/RApnZGgdyUyJyn7twIEmEHjteQL+lPRF5j7S6YijhfJ+Cgpd/pplMfRsxQl68JhfADB7Fl1o0nVeD4TqfYElMdcdcHTpNQaATgIFPtFFtiUgWOYEidgRf9qYy+yL73/0dRoDHgZLF/QY95l06m0EPwDRXkvy+FmapwovS0O4ISQWLRKPBPcLlBp0aZS83kCRIgsfpyXov+1INxwkX+G5LYnywSVD2MIAHqx0E3ZLkWqZksoVA4UdqpNEc+csKZKQJjXNoWsY589she5EaAQkOBlcA5UZc8M5+VTojUGTP5ARLg+INE7TDzkY5FnDpjJkiEnfacCNl2O05T53S3jLLc50se/286gg2AxKImBPlgJx+1YHBu/RtjCZAWOP5/e1j7anmfRWVXuzSN2yI8j/q1BVNx4oFCAuuQJUfJJp5Mc593oq42Lk3bbRGSN/nkKF3juMwnd5OCQaLj4YN8yQzoGR+6G+Z51om6d3IalPn/S/39PQ2jRo7rEkDPoqYJyFTbyl+wwrO45UdwQ1t45GMKkArA8rMg2O9j//8IATc338ry3Ifoisf9BycggEoA8OMnViUO2vdODmavVFDZyfLch+WKrfwGhOlx/OvbXOEZzLb6D1SIZaBSugRjYqMiXH/u7a0dWOMBvvRZ7HNP1Jc2msWIyYIPCIsaW9xr0KbrFQw+r+JvnTNYV1xh0d7GhzscoUoenNPOrvpnrleE5npP6l5hJyCATRKM+NN/9/FXpjipp6s+wD1Q6/9cgnE4/tync3AY+8E9nZ9bMLhesJteKlTNwt1K3lMWDX7BC7XkPYUwn3AAsKrHpcWEucdDuNdLpFSqsGDXclbrYkRrlZIy6fFQLSYuI9tCSZn0eIjKcUjOqGJg6nfi0jx/eCh6s7ULQBHtd6dpXAgrlIJaKbwwwcrBTTugqmUjzS8cqjYSx1UazcazmGYgsd08ZoEKis6bo7Y9XHUeM0LrFeS0ggRP2rdZMPpPbhk0VE04XqMXTLioUg+mGXBQxXnBghZ+PctrYtWBdxwTev4goKYZPGtG0pyqDqoW0l5qEHilZtFQA/HCphn0cHB5yoReuW5QIlbWoIcz94KN8j/tEnZagUKQ25tqNuOMVA149SQ2O5KVhgkXEU3LaQYWW/vOtLeyz4SO891jcbUK2dtJlmom04yqFgrTCxUI1VnKhlkSLNJqmLVVUQpfwA80m8LvCHyaAcdf9IIN3d/hSw1KAeB2XAUHaFI2bGtmdj/tQGKf0UpGdL8bUYetCSSJsqNYlUhg2JjH4FPNqolOHXKagcUGSyPHiO73/ZeiNtslABSy1+slCgCG6tyrvbBsoFntly9vTdhpBuD4S16wovUgWhF4jZK954PbACNvcHAf8/Kpd3031swOfskOIDHdUOKmI8eOdnHp8/bSn3BZh/0XiHKJftz6UpHn8wOj2RW+Uibg0w6gLKnO4R1O2dG6L9JulOXe+zyLunFsNMOmSziguwAWXM5MP+D4gytilrTWxqVtIUQ7dUazPfgllN+QmH5oi8Vv/IodW/XrstWQTENAgj2viBtC+l1I9SmFaYnK0mrJ4kYwyInl0JumgD0dyRITfnFG1ASFaYoJKvKamQs9s+QHbAY5XcHKgqjai7Cbm6nIHwmmLSo7dPIEnusMwk3k+y8TO30BElsct79c5MIsjmhWA1BWYTrjyeKrB71XUkHh5cq/dqmQmN7IQceToI9LF1ZpGfTp0HiJBXckpjtyPPu/Fg3CSUSH9wTBMf2RY8dBbw/vQISQETnt9VsBx3TIfwI6rn1xn7qwGXRnaKofBD1Mj0xwOYEzspZwIWLi/oqf8W8BiemSClg1yLCP0tiEgxM6j4J8I1xHoTB90ko87yBWQSbyfD4Vab+ujIuFjvwB0/w5XSDB9EoJbPCNaH7fTD6TRd1+mqbOub5huO9cmqZOz7c2nCkpYzShRwEohemWNgGwfHd/4n62046yPOu0orIs5+e7tZ+fL8syijpZlnXKNahHqb/f40lJQClMx7SJBIBd7umxfLWAqNu4e0rHTg95N4d2A/+JQqg9Ef64/83etnfH2yJu2sEX2APF4IIeVAIAV5j0AgA=") no-repeat center / contain; aspect-ratio: 640 / 248; }
+    .logo-drager.logo-blanc { filter: brightness(0) invert(1); }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body.printing { background: #fff !important; }
+      body.printing > *:not(.print-doc.active) { display: none !important; }
+      body.printing .print-doc.active { display: block !important; }
+    }
+    /* Marges de page à zéro : le navigateur n'a plus de place pour imprimer
+       l'adresse web, la date et le titre. Les marges sont recréées dans le document. */
+    @page { size: A4; margin: 0; }
+    .print-doc .ph-pagewrap { width: 100%; border-collapse: collapse; }
+    .print-doc .ph-pagewrap > * > tr > td { padding: 0 13mm; border: none; }
+    .print-doc .ph-pagewrap > thead > tr > td { height: 13mm; padding: 0; }
+    .print-doc .ph-pagewrap > tfoot > tr > td { height: 12mm; padding: 0; }
+
+    /* Relevé d'heures (modèle B + 3 cadres) */
+    .print-doc { display: none; font-family: Arial, Helvetica, sans-serif; color: #1b2433; font-size: 10.5pt; line-height: 1.4; }
+    .print-doc .ph-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #002766; padding-bottom: 8px; }
+    .print-doc .ph-head .logo-drager { height: 34px; }
+    .print-doc .ph-title { font-size: 9pt; color: #5a6478; margin-top: 4px; }
+    .print-doc .ph-month { font-size: 15pt; font-weight: bold; color: #002766; text-align: right; }
+    .print-doc .ph-who { font-size: 9pt; color: #5a6478; text-align: right; }
+    .print-doc .ph-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+    .print-doc .ph-boxes.four { grid-template-columns: repeat(4, 1fr); }
+    .print-doc .ph-box { background: #e8f3fb; border-radius: 4px; padding: 8px 12px; }
+    .print-doc .ph-box span { display: block; font-size: 8.5pt; color: #00548f; }
+    .print-doc .ph-box b { font-size: 15pt; color: #002766; }
+    .print-doc .ph-box.dark { background: #002766; }
+    .print-doc .ph-box.dark span { color: #a0cbef; }
+    .print-doc .ph-box.dark b { color: #fff; }
+    .print-doc .ph-note { font-size: 8.5pt; color: #5a6478; margin-bottom: 4px; }
+    .print-doc .ph-week { break-inside: avoid; page-break-inside: avoid; margin-top: 12px; }
+    .print-doc .ph-week-h { display: flex; justify-content: space-between; font-weight: bold; color: #002766; border-bottom: 2px solid #0078cc; padding-bottom: 3px; }
+    .print-doc table { width: 100%; border-collapse: collapse; }
+    .print-doc td { padding: 4px 6px; border-bottom: 1px solid #eef1f6; vertical-align: top; }
+    .print-doc td.r { text-align: right; white-space: nowrap; }
+    .print-doc td.day { width: 17%; white-space: nowrap; }
+    .print-doc td.muted, .print-doc .muted { color: #8a93a6; }
+    .print-doc .badge { padding: 1px 7px; border-radius: 3px; font-size: 9pt; }
+    .print-doc .pos { color: #1d7a4a; } .print-doc .neg { color: #b3261e; }
+    .print-doc .ph-foot { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 6px; border-top: 1px solid #d5dce7; font-size: 8.5pt; color: #5a6478; }
+  </style>
+  <style id="page-orient"></style>
+</head>
+<body class="bg-[#f2f5fa] text-slate-800 font-sans min-h-screen flex flex-col">
+  <!-- ÉCRAN DE CONNEXION -->
+  <div id="auth-screen" class="fixed inset-0 bg-gradient-to-br from-navy-950 via-navy-900 to-drager-700 z-50 flex flex-col items-center justify-center p-4 gap-6">
+    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-7 border-t-4 border-drager-500">
+      <div class="logo-drager w-48 mx-auto" role="img" aria-label="Dräger"></div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Adresse Email</label>
+          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Mot de passe</label>
+          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
+        </div>
+        <div id="auth-error" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200"></div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
+          <button type="button" onclick="handleSignUp()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-lg text-sm transition">S'inscrire</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE -->
+  <div id="main-app" class="hidden flex-col min-h-screen">
+
+    <!-- Entête & Navigation -->
+    <header class="bg-navy-900 text-white shadow-md sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex justify-between items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="logo-drager logo-blanc h-7 sm:h-8 shrink-0" role="img" aria-label="Dräger"></div>
+          <p class="hidden md:block text-xs text-blue-200/80 border-l border-navy-700 pl-3 truncate" id="user-display"></p>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span id="sync-status" title="Synchronisation" class="text-xs text-blue-200/80 mr-1"><i class="fa-solid fa-circle text-[8px] text-emerald-400"></i></span>
+          <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700">
+            <i class="fa-solid fa-download"></i><span class="hidden lg:inline ml-1">Sauvegarde</span>
+          </button>
+          <label title="Restaurer depuis un fichier JSON (fonctionne aussi avec une sauvegarde de l'ancien site SVH)" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700 cursor-pointer">
+            <i class="fa-solid fa-upload"></i><span class="hidden lg:inline ml-1">Restaurer</span>
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+          </label>
+          <button onclick="handleSignOut()" title="Se déconnecter" class="text-xs bg-rose-900/40 hover:bg-rose-900/60 text-rose-300 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-800/50">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-8 flex-1 w-full">
+
+      <section id="tab-prestations" class="space-y-5">
+        <div class="flex flex-wrap justify-between items-end gap-3">
+          <div>
+            <h2 class="text-xl font-black text-navy-900">Mes heures de prestation</h2>
+            <p class="text-xs text-slate-500" id="profil-resume">Configurez votre profil employeur pour calculer vos heures dues</p>
+          </div>
+          <button onclick="openProfil()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+            <i class="fa-solid fa-user-gear mr-1.5 text-drager-600"></i>Mon profil employeur
+          </button>
+        </div>
+
+        <!-- Navigation semaine -->
+        <div class="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <button onclick="changeWeek(-1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="text-center">
+            <p class="font-bold text-slate-800" id="week-title">Semaine</p>
+            <button onclick="goToCurrentWeek()" class="text-xs text-drager-600 hover:underline">Revenir à cette semaine</button>
+          </div>
+          <button onclick="changeWeek(1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+        <!-- Résumé semaine -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Heures dues</p>
+            <p class="text-xl sm:text-2xl font-black text-slate-800 mt-1" id="week-due">0h00</p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Heures prestées</p>
+            <p class="text-xl sm:text-2xl font-black text-emerald-600 mt-1" id="week-done">0h00</p>
+            <p class="text-xs text-slate-400 mt-1" id="week-done-detail"></p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="week-rest-label">Reste à faire</p>
+            <p class="text-2xl font-black text-drager-600 mt-1" id="week-rest">0h00</p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="conges-label">Congés restants</p>
+            <p class="text-2xl font-black text-sky-600 mt-1" id="conges-rest">0 j</p>
+            <p class="text-xs text-slate-400 mt-1" id="conges-detail"></p>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-drager-100 rounded-full overflow-hidden">
+          <div id="week-progress" class="h-full bg-drager-500 transition-all" style="width:0%"></div>
+        </div>
+
+        <!-- Bilan du mois : heures supplémentaires -->
+        <div class="bg-navy-900 text-white rounded-xl shadow-sm p-4 sm:p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="font-bold" id="month-bilan-title">Bilan du mois</h3>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+              <p class="text-xs text-blue-200/80" id="month-bilan-sub"></p>
+              <button onclick="printHeures()" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
+                <i class="fa-solid fa-print mr-1.5"></i>PDF / Imprimer
+              </button>
+              <button onclick="exportExcel()" class="text-xs bg-emerald-500/90 hover:bg-emerald-500 border border-emerald-300/30 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
+                <i class="fa-solid fa-file-excel mr-1.5"></i>Excel
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 mt-3">
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures dues</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-due">0h00</p>
+            </div>
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures prestées</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-done">0h00</p>
+            </div>
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider" id="month-supp-label">Heures supp.</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-supp">0h00</p>
+            </div>
+          </div>
+          <p class="text-xs text-blue-200/80 mt-3 pt-3 border-t border-navy-700" id="year-supp"></p>
+        </div>
+
+        <div class="grid lg:grid-cols-5 gap-5">
+          <!-- Formulaire de pointage -->
+          <form id="form-pointage" onsubmit="savePointage(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
+            <h3 class="font-bold text-slate-800" id="pointage-form-title"><i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage</h3>
+            <input type="hidden" id="pt-id">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+                <input type="date" id="pt-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Type</label>
+                <select id="pt-type" onchange="toggleTypeFields()" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white">
+                  <option value="travail">Travail</option>
+                  <option value="conge">Congé</option>
+                  <option value="maladie">Maladie</option>
+                  <option value="ferie">Jour férié</option>
+                  <option value="recup">Récupération</option>
+                </select>
+              </div>
+            </div>
+            <div id="pt-hours-fields" class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Début</label>
+                <input type="time" id="pt-start" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Fin</label>
+                <input type="time" id="pt-end" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Pause (min)</label>
+                <input type="number" id="pt-pause" min="0" step="5" value="0" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+            </div>
+            <p id="pt-absence-info" class="hidden text-xs text-slate-500 bg-slate-50 border rounded-lg p-2.5">
+              Une absence est comptée pour les heures prévues ce jour-là dans votre profil, sauf la récupération, qui utilise votre solde d'heures supplémentaires.
+            </p>
+            <div>
+              <label class="text-xs font-bold text-slate-600 uppercase">Note (facultatif)</label>
+              <input type="text" id="pt-note" placeholder="Ex : chantier X, formation…" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+            </div>
+            <p class="text-sm text-slate-600">Durée : <span id="pt-preview" class="font-bold text-slate-900">—</span></p>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+              <button type="button" onclick="resetPointageForm()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Annuler</button>
+            </div>
+          </form>
+
+          <!-- Détail de la semaine -->
+          <div class="min-w-0 lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto h-fit">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="text-left px-4 py-2.5">Jour</th>
+                  <th class="text-left px-2 py-2.5">Pointage</th>
+                  <th class="text-right px-2 py-2.5">Prévu</th>
+                  <th class="text-right px-4 py-2.5">Presté</th>
+                </tr>
+              </thead>
+              <tbody id="week-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- RELEVÉ D'HEURES IMPRIMABLE (rempli au moment d'imprimer) -->
+  <div id="print-heures" class="print-doc"></div>
+
+  <!-- MODALE PROFIL EMPLOYEUR -->
+  <div id="modal-profil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-user-gear mr-2 text-drager-600"></i>Mon profil employeur</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Nom et prénom</label>
+          <input type="text" id="pf-nom" placeholder="Affiché sur les relevés imprimés" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Employeur</label>
+          <input type="text" id="pf-employeur" placeholder="Nom de l'employeur" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Fonction</label>
+          <input type="text" id="pf-fonction" placeholder="Ex : technicien" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div class="col-span-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Jours de congé par an</label>
+          <input type="number" id="pf-conges" min="0" step="0.5" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          <p class="text-xs text-slate-400 mt-1">Chaque jour encodé en « Congé » est décompté de ce solde, année par année.</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Heures prévues par jour</p>
+        <div class="grid grid-cols-7 gap-1.5" id="pf-days"></div>
+        <p class="text-sm text-slate-600 mt-2">Total hebdomadaire : <span id="pf-total" class="font-bold text-slate-900">0h00</span></p>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Valeurs par défaut du pointage</p>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs text-slate-500">Début</label>
+            <input type="time" id="pf-start" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Fin</label>
+            <input type="time" id="pf-end" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Pause (min)</label>
+            <input type="number" id="pf-pause" min="0" step="5" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-600 uppercase">Fériés à remplacer</p>
+        <p class="text-xs text-slate-400 mb-2">Fériés qui tombent un jour non travaillé : indique le jour de remplacement fixé par ton employeur.</p>
+        <div id="pf-remplacements" class="space-y-1.5"></div>
+      </div>
+
+      <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+             collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // Configuration Firebase du projet "Mes heures" : remplace ces valeurs par celles de ton nouveau projet Firebase
+    const firebaseConfig = {
+      apiKey: "A_REMPLACER",
+      authDomain: "A_REMPLACER.firebaseapp.com",
+      projectId: "A_REMPLACER",
+      storageBucket: "A_REMPLACER.firebasestorage.app",
+      messagingSenderId: "A_REMPLACER",
+      appId: "A_REMPLACER"
+    };
+    if (firebaseConfig.apiKey === "A_REMPLACER") {
+      document.getElementById('auth-error').textContent = "Le site n'est pas encore relié à Firebase : colle la configuration de ton projet Firebase dans index.html (firebaseConfig).";
+      document.getElementById('auth-error').classList.remove('hidden');
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    // Cache local : l'appli fonctionne sans réseau et se resynchronise toute seule
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+
+    // --- Indicateur de synchronisation (point dans l'entête) ---
+    const pending = {};
+    function updateSyncStatus() {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      const waiting = Object.values(pending).some(Boolean);
+      const [color, label] = !navigator.onLine
+        ? ['text-drager-300', 'Hors ligne : vos modifications seront envoyées au retour du réseau']
+        : waiting ? ['text-yellow-300', 'Synchronisation en cours…'] : ['text-emerald-400', 'Synchronisé'];
+      el.title = label;
+      el.innerHTML = `<i class="fa-solid fa-circle text-[8px] ${color}"></i>` +
+        (!navigator.onLine ? '<span class="ml-1 hidden sm:inline">Hors ligne</span>' : '');
+    }
+    window.addEventListener('online', updateSyncStatus);
+    window.addEventListener('offline', updateSyncStatus);
+
+    // Collections Firestore (sous users/{uid}/...)
+    //  - prestations : journées de travail, pauses, congés…
+    // + document unique : settings/profil
+    const COLLECTIONS = ['prestations'];
+
+    let currentUser = null;
+    let unsubscribers = [];
+    const emptyStore = () => Object.fromEntries(COLLECTIONS.map(c => [c, []]));
+    window.store = emptyStore();
+
+    function renderAllViews() {
+      renderPrestations();
+    }
+
+    // --- AUTHENTIFICATION ---
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      unsubscribers.forEach(unsub => unsub());
+      unsubscribers = [];
+      const authScreen = document.getElementById('auth-screen');
+      const mainApp = document.getElementById('main-app');
+
+      if (user) {
+        authScreen.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        mainApp.classList.add('flex');
+        document.getElementById('user-display').textContent = user.email;
+        setupRealtimeSync(user.uid);
+      } else {
+        authScreen.classList.remove('hidden');
+        mainApp.classList.add('hidden');
+        mainApp.classList.remove('flex');
+        window.store = emptyStore();
+        renderAllViews();
+      }
+    });
+
+    function showAuthError(msg) {
+      const errEl = document.getElementById('auth-error');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    window.handleAuth = async function(e) {
+      e.preventDefault();
+      document.getElementById('auth-error').classList.add('hidden');
+      try {
+        await signInWithEmailAndPassword(auth,
+          document.getElementById('auth-email').value,
+          document.getElementById('auth-password').value);
+      } catch (err) {
+        showAuthError("Erreur de connexion : " + err.message);
+      }
+    };
+
+    window.handleSignUp = async function() {
+      const email = document.getElementById('auth-email').value;
+      const pass = document.getElementById('auth-password').value;
+      document.getElementById('auth-error').classList.add('hidden');
+      if (!email || !pass) return showAuthError("Veuillez renseigner un email et un mot de passe.");
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        showAuthError("Erreur lors de l'inscription : " + err.message);
+      }
+    };
+
+    window.handleSignOut = () => signOut(auth);
+
+    // --- SYNCHRONISATION TEMPS RÉEL ---
+    function setupRealtimeSync(uid) {
+      COLLECTIONS.forEach(colName => {
+        const unsub = onSnapshot(collection(db, 'users', uid, colName), { includeMetadataChanges: true }, (snapshot) => {
+          pending[colName] = snapshot.metadata.hasPendingWrites;
+          updateSyncStatus();
+          window.store[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAllViews();
+        }, (error) => console.error(`Erreur d'écoute sur ${colName}:`, error));
+        unsubscribers.push(unsub);
+      });
+      // Profil employeur : document unique users/{uid}/settings/profil
+      unsubscribers.push(onSnapshot(doc(db, 'users', uid, 'settings', 'profil'), (snap) => {
+        window.profil = snap.exists() ? { ...DEFAULT_PROFIL, ...snap.data() } : { ...DEFAULT_PROFIL };
+        renderAllViews();
+      }, (error) => console.error("Erreur d'écoute sur le profil:", error)));
+    }
+
+    // --- OUTILS DE DONNÉES (utilisés par les onglets) ---
+    window.newId = (prefix) => prefix + '_' + Date.now() + Math.random().toString(36).slice(2, 6);
+
+    window.dbSaveItem = async function(collectionName, item) {
+      if (!currentUser) return;
+      const data = { ...item };
+      delete data.id;
+      setDoc(doc(db, 'users', currentUser.uid, collectionName, item.id), data).catch(e => {
+        console.error("Erreur sauvegarde Firestore :", e);
+        alert("Erreur lors de l'enregistrement sur le serveur.");
+      });
+    };
+
+    window.dbDeleteItem = async function(collectionName, itemId) {
+      if (!currentUser) return;
+      deleteDoc(doc(db, 'users', currentUser.uid, collectionName, itemId)).catch(e => {
+        console.error("Erreur suppression Firestore :", e);
+        alert("Erreur lors de la suppression sur le serveur.");
+      });
+    };
+
+    // --- MODALES ---
+    window.openModal = (id) => document.getElementById(id).classList.add('active');
+    window.closeModals = () => document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+
+    // =====================================================================
+    // MES HEURES
+    // =====================================================================
+    const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    const TYPES = {
+      travail: { label: 'Travail',      cls: 'bg-emerald-100 text-emerald-800' },
+      conge:   { label: 'Congé',        cls: 'bg-sky-100 text-sky-800' },
+      maladie: { label: 'Maladie',      cls: 'bg-rose-100 text-rose-800' },
+      ferie:   { label: 'Jour férié',   cls: 'bg-violet-100 text-violet-800' },
+      recup:   { label: 'Récupération', cls: 'bg-slate-200 text-slate-700' }
+    };
+    const CREDITED_TYPES = ['conge', 'maladie', 'ferie']; // comptent comme heures prévues du jour
+
+    // Profil par défaut : 38h/semaine (7h36 du lundi au vendredi)
+    const DEFAULT_PROFIL = {
+      nom: '', employeur: '', fonction: '',
+      congesAnnuels: 20,
+      joursMinutes: [456, 456, 456, 456, 456, 0, 0],
+      debutDefaut: '08:00', finDefaut: '16:06', pauseDefaut: 30
+    };
+    window.profil = { ...DEFAULT_PROFIL };
+
+    // --- Outils dates / durées (dates locales AAAA-MM-JJ, sans décalage UTC) ---
+    const pad = (n) => String(n).padStart(2, '0');
+    const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+    const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const toMin = (t) => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+    function fmt(min) {
+      const sign = min < 0 ? '-' : '';
+      const a = Math.abs(Math.round(min));
+      return `${sign}${Math.floor(a / 60)}h${pad(a % 60)}`;
+    }
+
+    // Accepte "7:36", "7h36", "7.5", "7,5", "8"
+    function parseDuration(str) {
+      str = (str || '').trim().toLowerCase().replace(',', '.');
+      if (!str) return 0;
+      const m = str.match(/^(\d+)\s*[h:]\s*(\d{0,2})$/);
+      if (m) return parseInt(m[1]) * 60 + (parseInt(m[2]) || 0);
+      const n = parseFloat(str);
+      return isNaN(n) ? 0 : Math.round(n * 60);
+    }
+
+    // Durée travaillée d'un pointage (gère le passage de minuit)
+    function workedMinutes(p) {
+      const s = toMin(p.debut), e = toMin(p.fin);
+      if (s === null || e === null) return 0;
+      let d = e - s;
+      if (d < 0) d += 24 * 60;
+      return Math.max(0, d - (Number(p.pause) || 0));
+    }
+
+    const plannedFor = (date) => window.profil.joursMinutes[(date.getDay() + 6) % 7] || 0;
+
+    // Calcul d'une journée : heures travaillées + heures créditées (absences)
+    // --- Jours fériés légaux belges (calculés automatiquement à partir de 2027) ---
+    const FERIES_DES = 2027;
+    function paques(y) {  // dimanche de Pâques (algorithme de Meeus)
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+      const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(y, mo - 1, da);
+    }
+    const _feriesCache = {};
+    function feriesAnnee(y) {
+      if (y < FERIES_DES) return {};
+      if (_feriesCache[y]) return _feriesCache[y];
+      const p = paques(y);
+      const list = [
+        [new Date(y, 0, 1), 'Nouvel An'], [addDays(p, 1), 'Lundi de Pâques'], [new Date(y, 4, 1), 'Fête du Travail'],
+        [addDays(p, 39), 'Ascension'], [addDays(p, 50), 'Lundi de Pentecôte'], [new Date(y, 6, 21), 'Fête nationale'],
+        [new Date(y, 7, 15), 'Assomption'], [new Date(y, 10, 1), 'Toussaint'], [new Date(y, 10, 11), 'Armistice'],
+        [new Date(y, 11, 25), 'Noël']
+      ];
+      return (_feriesCache[y] = Object.fromEntries(list.map(([d, n]) => [toKey(d), n])));
+    }
+    window.feriesAnnee = feriesAnnee;
+    // Renvoie le férié d'une date : { nom, aRemplacer } — aRemplacer si le jour n'est pas un jour de travail habituel
+    function ferieDu(date) {
+      const key = toKey(date);
+      const nom = feriesAnnee(date.getFullYear())[key];
+      const remp = window.profil.remplacements || {};
+      const remplace = Object.keys(remp).find(k => remp[k] === key);  // ce jour remplace un férié du week-end
+      if (remplace) return { nom: `Remplacement : ${feriesAnnee(fromKey(remplace).getFullYear())[remplace] || 'férié'}`, aRemplacer: false, remplacement: true };
+      if (!nom) return null;
+      return { nom, aRemplacer: plannedFor(date) === 0, remplacePar: remp[key] || '' };
+    }
+
+    function dayTotals(date) {
+      const key = toKey(date);
+      const entries = window.store.prestations.filter(p => p.date === key)
+        .sort((a, b) => (a.debut || '').localeCompare(b.debut || ''));
+      const worked = entries.filter(p => p.type === 'travail').reduce((s, p) => s + workedMinutes(p), 0);
+      const ferie = ferieDu(date);
+      // Un férié (ou jour de remplacement) sur un jour de travail sans pointage compte automatiquement comme férié
+      const autoFerie = !!(ferie && !ferie.aRemplacer && !entries.length && plannedFor(date));
+      const credited = (autoFerie || entries.some(p => CREDITED_TYPES.includes(p.type))) ? plannedFor(date) : 0;
+      return { key, entries, worked, credited, planned: plannedFor(date), ferie, autoFerie };
+    }
+
+    // --- Navigation par semaine ---
+    window.currentWeek = mondayOf(new Date());
+    window.changeWeek = (n) => { window.currentWeek = addDays(window.currentWeek, 7 * n); renderPrestations(); };
+    window.goToCurrentWeek = () => { window.currentWeek = mondayOf(new Date()); renderPrestations(); };
+
+    function renderPrestations() {
+      const monday = window.currentWeek;
+      const sunday = addDays(monday, 6);
+      const opt = { day: 'numeric', month: 'long' };
+      document.getElementById('week-title').textContent =
+        `Semaine du ${monday.toLocaleDateString('fr-BE', opt)} au ${sunday.toLocaleDateString('fr-BE', { ...opt, year: 'numeric' })}`;
+
+      const p = window.profil;
+      const weekly = p.joursMinutes.reduce((a, b) => a + b, 0);
+      document.getElementById('profil-resume').textContent = p.employeur
+        ? `${p.employeur}${p.fonction ? ' · ' + p.fonction : ''} · ${fmt(weekly)} par semaine`
+        : `Horaire par défaut : ${fmt(weekly)} par semaine. Configurez votre profil employeur.`;
+
+      let due = 0, worked = 0, credited = 0;
+      const todayKey = toKey(new Date());
+      const rows = [];
+
+      for (let i = 0; i < 7; i++) {
+        const date = addDays(monday, i);
+        const t = dayTotals(date);
+        due += t.planned; worked += t.worked; credited += t.credited;
+        const total = t.worked + t.credited;
+
+        const chips = t.entries.map(e => {
+          const type = TYPES[e.type] || TYPES.travail;
+          const detail = e.type === 'travail'
+            ? `${e.debut}–${e.fin}${Number(e.pause) ? ` · pause ${e.pause} min` : ''}`
+            : type.label;
+          return `<div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs px-2 py-0.5 rounded-full ${type.cls}">${detail}</span>
+              ${e.note ? `<span class="text-xs text-slate-400">${escapeHtml(e.note)}</span>` : ''}
+              <button onclick="editPointage('${e.id}')" class="text-slate-400 hover:text-drager-600" title="Modifier"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button onclick="deletePointage('${e.id}')" class="text-slate-400 hover:text-rose-600" title="Supprimer"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>`;
+        }).join('');
+
+        const ferieChip = !t.ferie ? '' : t.ferie.aRemplacer
+          ? `<div class="text-xs text-violet-700"><i class="fa-solid fa-flag mr-1"></i>${t.ferie.nom}
+              <span class="text-slate-400">· ${t.ferie.remplacePar ? `remplacé le ${fromKey(t.ferie.remplacePar).toLocaleDateString('fr-BE')}` : 'jour de remplacement à indiquer dans ton profil'}</span></div>`
+          : `<div class="flex items-center gap-1.5"><span class="text-xs px-2 py-0.5 rounded-full ${TYPES.ferie.cls}"><i class="fa-solid fa-flag mr-1"></i>${t.ferie.nom}</span>
+              ${t.autoFerie ? '<span class="text-xs text-slate-400">automatique</span>' : ''}</div>`;
+        const color = total === 0 ? 'text-slate-300' : (total >= t.planned ? 'text-emerald-600' : 'text-drager-600');
+        rows.push(`<tr class="${t.key === todayKey ? 'bg-drager-50/60' : ''}">
+            <td class="px-4 py-2.5 align-top">
+              <button onclick="prefillDate('${t.key}')" class="text-left hover:text-drager-600" title="Encoder pour ce jour">
+                <span class="font-semibold">${DAY_NAMES[i]}</span>
+                <span class="block text-xs text-slate-400">${date.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</span>
+              </button>
+            </td>
+            <td class="px-2 py-2.5 space-y-1">${ferieChip}${chips || (ferieChip ? '' : '<span class="text-xs text-slate-300">—</span>')}</td>
+            <td class="px-2 py-2.5 text-right text-slate-500 align-top">${t.planned ? fmt(t.planned) : '—'}</td>
+            <td class="px-4 py-2.5 text-right font-bold align-top ${color}">${total ? fmt(total) : '—'}</td>
+          </tr>`);
+      }
+      document.getElementById('week-tbody').innerHTML = rows.join('');
+
+      const done = worked + credited;
+      const rest = due - done;
+      document.getElementById('week-due').textContent = fmt(due);
+      document.getElementById('week-done').textContent = fmt(done);
+      document.getElementById('week-done-detail').textContent = credited
+        ? `dont ${fmt(worked)} travaillées et ${fmt(credited)} d'absences` : '';
+      document.getElementById('week-rest-label').textContent = rest >= 0 ? 'Reste à faire' : 'Heures en plus';
+      const restEl = document.getElementById('week-rest');
+      restEl.textContent = fmt(Math.abs(rest));
+      restEl.className = `text-xl sm:text-2xl font-black mt-1 ${rest > 0 ? 'text-drager-600' : 'text-emerald-600'}`;
+      document.getElementById('week-progress').style.width = (due ? Math.min(100, done / due * 100) : 0) + '%';
+
+      // Bilan du mois de la semaine affichée (mois du jeudi, comme pour les semaines ISO)
+      const ref = addDays(monday, 3);
+      const mStart = new Date(ref.getFullYear(), ref.getMonth(), 1);
+      const mEnd = new Date(ref.getFullYear(), ref.getMonth() + 1, 0);
+      const mb = balanceBetween(mStart, mEnd);
+      const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+      document.getElementById('month-bilan-title').textContent = `Bilan de ${MOIS[ref.getMonth()]} ${ref.getFullYear()}`;
+      document.getElementById('month-bilan-sub').textContent = mb.partial
+        ? `Calculé jusqu'à aujourd'hui (${new Date().toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' })})`
+        : (mb.future ? 'Mois à venir' : 'Mois complet');
+      document.getElementById('month-due').textContent = fmt(mb.due);
+      document.getElementById('month-done').textContent = fmt(mb.done);
+      const supp = mb.done - mb.due;
+      document.getElementById('month-supp-label').textContent = supp >= 0 ? 'Heures supp.' : 'Heures en retard';
+      const sEl = document.getElementById('month-supp');
+      sEl.textContent = (supp > 0 ? '+' : '') + fmt(supp);
+      sEl.className = `text-lg sm:text-xl font-black mt-0.5 ${supp > 0 ? 'text-emerald-300' : supp < 0 ? 'text-rose-300' : 'text-white'}`;
+
+      // Cumul depuis le 1er janvier de la même année
+      const yb = balanceBetween(new Date(ref.getFullYear(), 0, 1), new Date(ref.getFullYear(), 11, 31));
+      const ySupp = yb.done - yb.due;
+      document.getElementById('year-supp').innerHTML =
+        `Solde ${ref.getFullYear()} (depuis le début de ton suivi) : <span class="font-bold ${ySupp > 0 ? 'text-emerald-300' : ySupp < 0 ? 'text-rose-300' : 'text-white'}">${ySupp > 0 ? '+' : ''}${fmt(ySupp)}</span>`;
+
+      // Solde de congés pour l'année de la semaine affichée (1 jour par date encodée en « Congé »)
+      const year = monday.getFullYear();
+      const pris = congesPris(year);
+      const droit = Number(p.congesAnnuels) || 0;
+      const reste = droit - pris;
+      const fmtJ = (n) => String(n).replace('.', ',') + ' j';
+      document.getElementById('conges-label').textContent = `Congés restants ${year}`;
+      const cEl = document.getElementById('conges-rest');
+      cEl.textContent = fmtJ(reste);
+      cEl.className = `text-xl sm:text-2xl font-black mt-1 ${reste < 0 ? 'text-rose-600' : 'text-sky-600'}`;
+      document.getElementById('conges-detail').textContent = `${fmtJ(pris)} pris sur ${fmtJ(droit)}`;
+    }
+
+    // Heures dues et prestées entre deux dates. On ne compte ni les jours futurs,
+    // ni les jours avant le premier pointage encodé (début du suivi).
+    function balanceBetween(start, end) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const last = end < today ? end : today;
+      const keys = window.store.prestations.map(p => p.date).filter(Boolean).sort();
+      const first = keys.length ? fromKey(keys[0]) : null;
+      const from = first && first > start ? first : start;
+      let due = 0, done = 0;
+      if (!first) return { due, done, partial: start <= today && end > today, future: start > today };
+      for (let d = new Date(from); d <= last; d = addDays(d, 1)) {
+        const t = dayTotals(d);
+        due += t.planned;
+        done += t.worked + t.credited;
+      }
+      return { due, done, partial: start <= today && end > today, future: start > today };
+    }
+
+    // --- Impression du relevé mensuel (bilan + détail par semaine) ---
+    const BADGE = {
+      conge:   'background:#dbeefe;color:#0c447c',
+      maladie: 'background:#fde8e8;color:#791f1f',
+      ferie:   'background:#ecebfe;color:#3c3489',
+      recup:   'background:#eceff3;color:#444b57'
+    };
+    const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+    function isoWeek(d) {
+      const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const day = t.getUTCDay() || 7;
+      t.setUTCDate(t.getUTCDate() + 4 - day);
+      const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+      return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+    }
+    const signed = (m) => `<span class="${m > 0 ? 'pos' : m < 0 ? 'neg' : ''}">${m > 0 ? '+' : ''}${fmt(m)}</span>`;
+
+    function buildPrintHeures() {
+      const ref = addDays(window.currentWeek, 3);
+      const y = ref.getFullYear(), mo = ref.getMonth();
+      const mStart = new Date(y, mo, 1), mEnd = new Date(y, mo + 1, 0);
+      const p = window.profil;
+      const mb = balanceBetween(mStart, mEnd);
+      const yb = balanceBetween(new Date(y, 0, 1), mEnd);  // solde arrêté à la fin du mois imprimé
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const soldeAu = mEnd < today ? mEnd : today;
+
+      // Semaines du mois (lundi → dimanche, limitées aux jours du mois)
+      const weeks = [];
+      for (let mon = mondayOf(mStart); mon <= mEnd; mon = addDays(mon, 7)) {
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(mon, i);
+          if (d.getMonth() === mo) days.push(d);
+        }
+        weeks.push({ mon, days });
+      }
+
+      const weekHtml = weeks.map(({ mon, days }) => {
+        let due = 0, done = 0;
+        const rows = days.map(d => {
+          const t = dayTotals(d);
+          const counted = d <= today;
+          if (counted) { due += t.planned; done += t.worked + t.credited; }
+          const label = `${JOURS_COURTS[(d.getDay() + 6) % 7]} ${d.getDate()}`;
+          if (t.autoFerie) {
+            return `<tr><td class="day">${label}</td><td colspan="2"><span class="badge" style="${BADGE.ferie}">Férié · ${escapeHtml(t.ferie.nom)}</span></td><td class="r">${counted ? fmt(t.credited) : ''}</td></tr>`;
+          }
+          if (!t.entries.length) {
+            if (!t.planned || !counted) return '';  // week-end ou jour à venir sans pointage : rien
+            return `<tr><td class="day">${label}</td><td class="muted" colspan="2">${counted ? 'Aucun pointage' : '—'}</td><td class="r muted">—</td></tr>`;
+          }
+          return t.entries.map((e, idx) => {
+            const total = idx === t.entries.length - 1 ? fmt(t.worked + t.credited) : '';
+            if (e.type === 'travail') {
+              return `<tr><td class="day">${idx ? '' : label}</td><td>${e.debut} – ${e.fin}</td>
+                <td>${Number(e.pause) ? `pause ${e.pause} min` : '<span class="muted">sans pause</span>'}</td><td class="r">${total}</td></tr>`;
+            }
+            const ty = TYPES[e.type] || TYPES.travail;
+            return `<tr><td class="day">${idx ? '' : label}</td><td colspan="2"><span class="badge" style="${BADGE[e.type] || ''}">${ty.label}</span></td><td class="r">${total}</td></tr>`;
+          }).join('');
+        }).join('');
+        if (!rows) return '';  // semaine sans aucun jour ouvrable dans le mois (ex. un dimanche seul)
+        const first = days[0], last = days[days.length - 1];
+        const period = first.getDate() === last.getDate()
+          ? `${first.getDate()} ${MOIS_COURTS[mo]}`
+          : `${first.getDate()} – ${last.getDate()} ${MOIS_COURTS[mo]}`;
+        const future = first > today;
+        return `<div class="ph-week">
+          <div class="ph-week-h"><span>Semaine ${isoWeek(mon)} · ${period}</span>
+            <span>${future ? '<span class="muted">à venir</span>' : `${fmt(done)} · ${signed(done - due)}`}</span></div>
+          <table><tbody>${rows}</tbody></table></div>`;
+      }).join('');
+
+      const supp = mb.done - mb.due;
+      const who = [p.nom, p.fonction, p.employeur].filter(Boolean).map(escapeHtml).join(' · ');
+      document.getElementById('print-heures').innerHTML = pageWrap(`
+        <div class="ph-head">
+          <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
+            <div class="ph-title">Relevé des heures prestées</div></div>
+          <div><div class="ph-month">${MOIS_LONGS[mo].replace(/^./, c => c.toUpperCase())} ${y}</div>
+            ${who ? `<div class="ph-who">${who}</div>` : ''}</div>
+        </div>
+        <div class="ph-boxes">
+          <div class="ph-box"><span>Heures dues</span><b>${fmt(mb.due)}</b></div>
+          <div class="ph-box"><span>Heures prestées</span><b>${fmt(mb.done)}</b></div>
+          <div class="ph-box dark"><span>${supp >= 0 ? 'Heures supp.' : 'Heures en retard'}</span><b>${supp > 0 ? '+' : ''}${fmt(supp)}</b></div>
+        </div>
+        ${mb.partial ? `<div class="ph-note">Mois en cours : calculé jusqu'au ${today.toLocaleDateString('fr-BE')}.</div>` : ''}
+        ${weekHtml}
+        <div class="ph-foot">
+          <span>Solde au ${soldeAu.toLocaleDateString('fr-BE')} : ${signed(yb.done - yb.due)} · Congés ${y} : ${congesPris(y)} j pris sur ${String(Number(p.congesAnnuels) || 0).replace('.', ',')} j</span>
+          <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
+        </div>`);
+    }
+    window.buildPrintHeures = buildPrintHeures;
+
+    // Les lignes d'en-tête et de pied de ce tableau se répètent sur chaque page imprimée :
+    // elles servent de marges haute et basse sur toutes les pages
+    const pageWrap = (html) => `<table class="ph-pagewrap">
+      <thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot>
+      <tbody><tr><td>${html}</td></tr></tbody></table>`;
+
+    // Imprime un seul document : on masque le reste de la page le temps de l'impression
+    function printDoc(id, landscape = false) {
+      document.getElementById('page-orient').textContent = landscape ? '@page { size: A4 landscape; }' : '';
+      document.querySelectorAll('.print-doc').forEach(el => el.classList.toggle('active', el.id === id));
+      document.body.classList.add('printing');
+      const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+    }
+    window.printDoc = printDoc;
+    window.printHeures = function() { buildPrintHeures(); printDoc('print-heures'); };
+
+    function congesPris(year) {
+      const dates = new Set(window.store.prestations
+        .filter(x => x.type === 'conge' && x.date && x.date.startsWith(year + '-'))
+        .map(x => x.date));
+      return dates.size;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // --- Formulaire de pointage ---
+    window.toggleTypeFields = function() {
+      const isWork = document.getElementById('pt-type').value === 'travail';
+      document.getElementById('pt-hours-fields').classList.toggle('hidden', !isWork);
+      document.getElementById('pt-absence-info').classList.toggle('hidden', isWork);
+      updatePreview();
+    };
+
+    function updatePreview() {
+      const type = document.getElementById('pt-type').value;
+      const el = document.getElementById('pt-preview');
+      if (type !== 'travail') {
+        const d = document.getElementById('pt-date').value;
+        el.textContent = CREDITED_TYPES.includes(type) && d ? `${fmt(plannedFor(fromKey(d)))} (heures prévues ce jour)` : '0h00';
+        return;
+      }
+      const m = workedMinutes({
+        debut: document.getElementById('pt-start').value,
+        fin: document.getElementById('pt-end').value,
+        pause: document.getElementById('pt-pause').value
+      });
+      el.textContent = m ? fmt(m) : '—';
+    }
+    ['pt-start', 'pt-end', 'pt-pause', 'pt-date'].forEach(id =>
+      document.getElementById(id).addEventListener('input', updatePreview));
+
+    window.resetPointageForm = function(dateKey) {
+      document.getElementById('pt-id').value = '';
+      document.getElementById('pt-date').value = dateKey || toKey(new Date());
+      document.getElementById('pt-type').value = 'travail';
+      document.getElementById('pt-start').value = window.profil.debutDefaut || '';
+      document.getElementById('pt-end').value = window.profil.finDefaut || '';
+      document.getElementById('pt-pause').value = window.profil.pauseDefaut ?? 0;
+      document.getElementById('pt-note').value = '';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage';
+      toggleTypeFields();
+    };
+
+    window.prefillDate = function(key) {
+      resetPointageForm(key);
+      document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.editPointage = function(id) {
+      const p = window.store.prestations.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pt-id').value = p.id;
+      document.getElementById('pt-date').value = p.date;
+      document.getElementById('pt-type').value = p.type || 'travail';
+      document.getElementById('pt-start').value = p.debut || '';
+      document.getElementById('pt-end').value = p.fin || '';
+      document.getElementById('pt-pause').value = p.pause || 0;
+      document.getElementById('pt-note').value = p.note || '';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-drager-600"></i>Modifier le pointage';
+      toggleTypeFields();
+      document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.savePointage = async function(e) {
+      e.preventDefault();
+      const type = document.getElementById('pt-type').value;
+      const item = {
+        id: document.getElementById('pt-id').value || window.newId('pre'),
+        date: document.getElementById('pt-date').value,
+        type,
+        debut: type === 'travail' ? document.getElementById('pt-start').value : '',
+        fin: type === 'travail' ? document.getElementById('pt-end').value : '',
+        pause: type === 'travail' ? (Number(document.getElementById('pt-pause').value) || 0) : 0,
+        note: document.getElementById('pt-note').value.trim()
+      };
+      if (type === 'travail' && (!item.debut || !item.fin)) return alert("Indiquez l'heure de début et de fin.");
+      if (type === 'travail' && workedMinutes(item) === 0) return alert('La durée travaillée est nulle : vérifiez les heures et la pause.');
+      await window.dbSaveItem('prestations', item);
+      // Afficher la semaine du pointage enregistré
+      window.currentWeek = mondayOf(fromKey(item.date));
+      resetPointageForm(item.date);
+      renderPrestations();
+    };
+
+    window.deletePointage = async function(id) {
+      if (confirm('Supprimer ce pointage ?')) await window.dbDeleteItem('prestations', id);
+    };
+
+    // --- Profil employeur ---
+    window.openProfil = function() {
+      const p = window.profil;
+      document.getElementById('pf-employeur').value = p.employeur || '';
+      document.getElementById('pf-fonction').value = p.fonction || '';
+      document.getElementById('pf-nom').value = p.nom || '';
+      renderRemplacements();
+      document.getElementById('pf-conges').value = p.congesAnnuels ?? 20;
+      document.getElementById('pf-start').value = p.debutDefaut || '';
+      document.getElementById('pf-end').value = p.finDefaut || '';
+      document.getElementById('pf-pause').value = p.pauseDefaut ?? 0;
+      document.getElementById('pf-days').innerHTML = DAY_NAMES.map((n, i) => `
+        <div class="text-center">
+          <label class="text-[10px] font-bold text-slate-500 uppercase">${n.slice(0, 3)}</label>
+          <input type="text" data-day="${i}" value="${p.joursMinutes[i] ? fmt(p.joursMinutes[i]) : '0h00'}"
+            oninput="updateProfilTotal()" class="pf-day w-full px-1 py-1.5 border rounded-lg text-xs text-center mt-1">
+        </div>`).join('');
+      updateProfilTotal();
+      openModal('modal-profil');
+    };
+
+    // Liste des fériés tombant un jour non travaillé (cette année et la suivante, à partir de 2027)
+    function renderRemplacements() {
+      const y0 = Math.max(FERIES_DES, new Date().getFullYear());
+      const remp = window.profil.remplacements || {};
+      const items = [];
+      for (const y of [y0, y0 + 1]) {
+        Object.entries(feriesAnnee(y)).forEach(([k, nom]) => {
+          if (plannedFor(fromKey(k)) === 0) items.push([k, nom]);
+        });
+      }
+      document.getElementById('pf-remplacements').innerHTML = items.length ? items.map(([k, nom]) => `
+        <div class="flex items-center gap-2 text-sm">
+          <span class="flex-1 min-w-0 truncate"><b class="text-violet-700">${nom}</b>
+            <span class="text-slate-500">· ${fromKey(k).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
+          <input type="date" data-ferie="${k}" value="${remp[k] || ''}" class="px-2 py-1 border rounded-lg text-sm">
+        </div>`).join('') : '<p class="text-sm text-slate-400">Aucun férié à remplacer.</p>';
+    }
+
+    window.updateProfilTotal = function() {
+      const total = [...document.querySelectorAll('.pf-day')].reduce((s, el) => s + parseDuration(el.value), 0);
+      document.getElementById('pf-total').textContent = fmt(total);
+    };
+
+    window.saveProfil = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const data = {
+        employeur: document.getElementById('pf-employeur').value.trim(),
+        fonction: document.getElementById('pf-fonction').value.trim(),
+        nom: document.getElementById('pf-nom').value.trim(),
+        congesAnnuels: Number(document.getElementById('pf-conges').value) || 0,
+        remplacements: Object.assign({}, ...Object.entries(window.profil.remplacements || {}).map(([k, v]) => ({ [k]: v })),
+          ...[...document.querySelectorAll('#pf-remplacements input[data-ferie]')].map(i => ({ [i.dataset.ferie]: i.value }))),
+        joursMinutes: [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value)),
+        debutDefaut: document.getElementById('pf-start').value,
+        finDefaut: document.getElementById('pf-end').value,
+        pauseDefaut: Number(document.getElementById('pf-pause').value) || 0
+      };
+      setDoc(doc(db, 'users', currentUser.uid, 'settings', 'profil'), data).catch(err => {
+        console.error(err);
+        alert("Erreur lors de l'enregistrement du profil.");
+      });
+      window.profil = { ...DEFAULT_PROFIL, ...data };
+      closeModals();
+      resetPointageForm(document.getElementById('pt-date').value);
+    };
+
+    resetPointageForm();
+
+    // =====================================================================
+    // EXPORT EXCEL DU MOIS AFFICHÉ
+    // =====================================================================
+    // Construit une feuille : les cellules { v, z } reçoivent leur format (durée, écart signé)
+    function sheetFrom(rows) {
+      const formats = [];
+      const plain = rows.map((row, r) => row.map((c, ci) => {
+        if (c && typeof c === 'object') { formats.push([r, ci, c.z]); return c.v; }
+        return c;
+      }));
+      const ws = XLSX.utils.aoa_to_sheet(plain);
+      formats.forEach(([r, c, z]) => { const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (cell) cell.z = z; });
+      return ws;
+    }
+
+    window.exportExcel = function() {
+      if (typeof XLSX === 'undefined') return alert("L'export Excel n'est pas disponible (vérifie ta connexion internet).");
+      const ref = addDays(window.currentWeek, 3);
+      const y = ref.getFullYear(), mo = ref.getMonth();
+      const mStart = new Date(y, mo, 1), mEnd = new Date(y, mo + 1, 0);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const p = window.profil;
+      const mb = balanceBetween(mStart, mEnd);
+      const yb = balanceBetween(new Date(y, 0, 1), mEnd);
+      const soldeAu = mEnd < today ? mEnd : today;
+      const H = (min) => Math.round(min / 60 * 100) / 100;          // minutes → heures décimales
+      const T = (min) => ({ v: min / 1440, z: '[h]:mm' });   // minutes → durée Excel
+      const D = (min) => ({ v: H(min), z: '+0.00;-0.00;0.00' });
+      // Comme pour les bilans : les jours avant le premier pointage (début du suivi) ne comptent pas
+      const firstKey = window.store.prestations.map(x => x.date).filter(Boolean).sort()[0];
+      const debutSuivi = firstKey ? fromKey(firstKey) : null;
+      const compte = (d) => d <= today && debutSuivi && d >= debutSuivi;
+      const titre = `${MOIS_LONGS[mo].replace(/^./, c => c.toUpperCase())} ${y}`;
+
+      // --- Feuille 1 : détail jour par jour ---
+      const rows = [
+        [`Relevé des heures prestées – ${titre}`],
+        [[p.nom, p.fonction, p.employeur].filter(Boolean).join(' · ')],
+        [],
+        ['Heures dues', T(mb.due), '', 'Heures prestées', T(mb.done), '', mb.done >= mb.due ? 'Heures supp. (h)' : 'Heures en retard (h)', D(mb.done - mb.due)],
+        [`Solde au ${soldeAu.toLocaleDateString('fr-BE')} (h)`, D(yb.done - yb.due), '', `Congés ${y}`, `${congesPris(y)} j pris sur ${Number(p.congesAnnuels) || 0} j`],
+        [],
+        ['Date', 'Jour', 'Semaine', 'Type', 'Début', 'Fin', 'Pause (min)', 'Note', 'Prévu', 'Presté', 'Écart (h)']
+      ];
+      for (let d = new Date(mStart); d <= mEnd; d = addDays(d, 1)) {
+        const t = dayTotals(d);
+        const counted = compte(d);
+        const base = [d.toLocaleDateString('fr-BE'), DAY_NAMES[(d.getDay() + 6) % 7], isoWeek(d)];
+        const totalCols = counted && (t.planned || t.entries.length)
+          ? [T(t.planned), T(t.worked + t.credited), D(t.worked + t.credited - t.planned)]
+          : [t.planned ? T(t.planned) : '', '', ''];
+        if (!t.entries.length) {
+          const label = t.autoFerie ? `Férié · ${t.ferie.nom}` : (t.ferie ? t.ferie.nom : (t.planned ? (counted ? 'Aucun pointage' : '') : ''));
+          rows.push([...base, label, '', '', '', '', ...totalCols]);
+          continue;
+        }
+        t.entries.forEach((e, i) => {
+          const ty = (TYPES[e.type] || TYPES.travail).label;
+          const last = i === t.entries.length - 1;
+          rows.push([...base, ty, e.debut || '', e.fin || '', e.type === 'travail' ? (Number(e.pause) || 0) : '', e.note || '',
+            ...(last ? totalCols : ['', '', ''])]);
+        });
+      }
+      const ws = sheetFrom(rows);
+      ws['!cols'] = [12, 11, 9, 22, 8, 8, 11, 30, 9, 9, 10].map(w => ({ wch: w }));
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } }];
+
+      // --- Feuille 2 : résumé par semaine ---
+      const wrows = [['Semaine', 'Du', 'Au', 'Heures dues', 'Heures prestées', 'Écart (h)']];
+      for (let mon = mondayOf(mStart); mon <= mEnd; mon = addDays(mon, 7)) {
+        let due = 0, done = 0, first = null, lastD = null, any = false;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(mon, i);
+          if (d.getMonth() !== mo) continue;
+          first = first || d; lastD = d;
+          if (compte(d)) { any = true; const t = dayTotals(d); due += t.planned; done += t.worked + t.credited; }
+        }
+        wrows.push([isoWeek(mon), first.toLocaleDateString('fr-BE'), lastD.toLocaleDateString('fr-BE'),
+          ...(any ? [T(due), T(done), D(done - due)] : ['', '', ''])]);
+      }
+      wrows.push(['Total', '', '', T(mb.due), T(mb.done), D(mb.done - mb.due)]);
+      const ws2 = sheetFrom(wrows);
+      ws2['!cols'] = [9, 12, 12, 13, 15, 10].map(w => ({ wch: w }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Détail');
+      XLSX.utils.book_append_sheet(wb, ws2, 'Par semaine');
+      XLSX.writeFile(wb, `heures_${y}-${pad(mo + 1)}.xlsx`);
+    };
+
+    // --- SAUVEGARDE / RESTAURATION JSON ---
+    window.exportData = function() {
+      const blob = new Blob([JSON.stringify({ prestations: window.store.prestations, profil: window.profil }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = "sauvegarde_heures_" + new Date().toISOString().split('T')[0] + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    };
+
+    // Accepte aussi une sauvegarde de l'ancien site SVH : seules les heures et le profil sont repris
+    window.importData = function(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || !currentUser) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed.prestations) ? parsed.prestations : [];
+          if (!list.length && !parsed.profil) return alert('Format de fichier invalide.');
+          if (!confirm(`Importer ${list.length} pointage(s)${parsed.profil ? ' et le profil employeur' : ''} ?`)) return;
+          // Firestore limite un lot à 500 écritures : on découpe
+          const ops = list.map(item => {
+            const data = { ...item };
+            delete data.id;
+            return [doc(db, 'users', currentUser.uid, 'prestations', item.id || window.newId('pre')), data];
+          });
+          if (parsed.profil && typeof parsed.profil === 'object') ops.push([doc(db, 'users', currentUser.uid, 'settings', 'profil'), parsed.profil]);
+          for (let i = 0; i < ops.length; i += 450) {
+            const batch = writeBatch(db);
+            ops.slice(i, i + 450).forEach(([ref, data]) => batch.set(ref, data));
+            await batch.commit();
+          }
+          alert('Données restaurées avec succès !');
+        } catch (err) {
+          console.error(err);
+          alert("Erreur lors de l'importation des données.");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+  </script>
+</body>
+</html>
