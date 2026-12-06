@@ -355,19 +355,15 @@
              collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // Configuration Firebase du projet "Mes heures" : remplace ces valeurs par celles de ton nouveau projet Firebase
+    // Configuration Firebase du projet "Mes heures" (mes-heures-d2ea9)
     const firebaseConfig = {
-      apiKey: "A_REMPLACER",
-      authDomain: "A_REMPLACER.firebaseapp.com",
-      projectId: "A_REMPLACER",
-      storageBucket: "A_REMPLACER.firebasestorage.app",
-      messagingSenderId: "A_REMPLACER",
-      appId: "A_REMPLACER"
+      apiKey: "AIzaSyDRZ1CyNzSkNHBi5I4m93iH1WQuzoaK21k",
+      authDomain: "mes-heures-d2ea9.firebaseapp.com",
+      projectId: "mes-heures-d2ea9",
+      storageBucket: "mes-heures-d2ea9.firebasestorage.app",
+      messagingSenderId: "566861766700",
+      appId: "1:566861766700:web:309cbf4ea9dfc80ffb7189"
     };
-    if (firebaseConfig.apiKey === "A_REMPLACER") {
-      document.getElementById('auth-error').textContent = "Le site n'est pas encore relié à Firebase : colle la configuration de ton projet Firebase dans index.html (firebaseConfig).";
-      document.getElementById('auth-error').classList.remove('hidden');
-    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);

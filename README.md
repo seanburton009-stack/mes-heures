@@ -25,5 +25,5 @@ Site personnel d'encodage des heures de prestation (repris de l'onglet « Mes he
      }
    }
    ```
-4. Ajouter une application Web au projet et coller sa configuration dans `index.html` (bloc `firebaseConfig`).
+4. Application Web « Mes heures » déjà ajoutée : sa configuration est dans `index.html` (projet `mes-heures-d2ea9`).
 5. Publier avec GitHub Pages (Settings → Pages → branche `main`, dossier `/`).
